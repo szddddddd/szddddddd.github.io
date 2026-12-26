@@ -1,0 +1,72 @@
+.home-intro {
+  display: grid; grid-template-columns: 45% 55%; align-items: center;
+  padding: 1.45rem 0 2.34rem;
+}
+.bio { padding-block: 1.25rem; position: relative; z-index: 1; }
+.home-intro .personal-name {
+  font-size: clamp(3rem, 5.69vw, 5.12rem); font-weight: 465; letter-spacing: -.043em;
+  line-height: 1.06; word-spacing: .055em; margin-left: -.03em; margin-bottom: .21em;
+}
+.home-intro .personal-name:lang(zh) { font-size: clamp(3.6rem, 5.55vw, 5rem); font-weight: 540; letter-spacing: -.035em; margin-bottom: .46em; }
+.bio-copy { font-size: clamp(1.03rem, 1.32vw, 1.165rem); line-height: 1.65; letter-spacing: -.012em; max-width: 25.8em; text-wrap: pretty; }
+.bio-copy p + p { margin-top: .83em; }
+.bio-copy a, .bio-copy span { white-space: nowrap; }
+.bio-copy:lang(zh) p + p { text-wrap: balance; }
+.bio-copy:lang(zh) { line-height: 1.95; max-width: 23em; letter-spacing: .012em; }
+.home-intro .contact-links { margin-top: 1.4rem; }
+.home-art { position: relative; min-width: 0; margin: 0 -2% 0 3%; }
+.home-selected { padding-top: 2.25rem; border-top: 1px solid var(--rule); }
+.preview-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--column-gap); }
+.project-preview > a { display: block; height: 100%; }
+.preview-image { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--wash); aspect-ratio: 1.65; isolation: isolate; }
+.preview-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease); }
+
+.preview-copy { padding: 1.04rem .12rem 0; }
+.preview-copy .meta { font-size: .835rem; font-weight: 525; }
+.preview-copy h3 { font-size: clamp(1.45rem,2.2vw,1.94rem); margin: .54rem 0 .37rem; display: flex; align-items: center; gap: .5em; font-weight: 530; letter-spacing: -.03em; }
+.preview-copy .preview-caption { font-size: 1rem; line-height: 1.62; text-wrap: pretty; }
+.preview-caption:lang(zh) { line-height: 1.8; text-wrap: balance; }
+.preview-caption > span { white-space: nowrap; }
+.project-preview a:hover h3, .writing-list a:hover { color: var(--accent); }
+.home-writing { display: grid; grid-template-columns: 1.23fr 1fr; gap: 7%; margin-top: 4.5rem; padding-top: 2.7rem; border-top: 1px solid var(--rule); }
+.home-writing .section-cap { margin-bottom: .6rem; }
+.writing-list { padding: 0; list-style: none; }
+.writing-list li + li { border-top: 1px solid var(--line); }
+.writing-list a { min-height: 5.48rem; display: grid; grid-template-columns: auto 1fr; gap: 1.3rem; align-items: center; color: var(--ink); font-size: 1rem; font-weight: 510; line-height: 1.5; padding: 1.2rem 0; }
+.writing-list span { text-wrap: pretty; transition: transform .32s var(--ease); }
+.writing-list a:is(:hover,:focus-visible) span { transform: translateX(.25rem); }
+.writing-list time { font-size: .835rem; color: var(--muted); font-weight: 430; font-variant-numeric: tabular-nums; }
+@media (min-width: 781px) and (max-width: 1050px) {
+  .home-intro { grid-template-columns: 48% 52%; }
+  .bio { padding-block: 1.2rem; }
+  .home-intro .contact-links { margin-top: 1rem; }
+  .home-writing { gap: 4%; }
+  .home-writing .section-cap h2 { font-size: 1.76rem; }
+  .writing-list a { gap: .75rem; }
+}
+@media (max-width: 780px) {
+  .home-intro { display: flex; flex-direction: column; gap: .45rem; align-items: stretch; padding: 3.4rem 0 1.6rem; }
+  .bio { padding: 0; }
+  .home-intro .personal-name { font-size: clamp(2.92rem, 13.1vw, 4.6rem); margin-bottom: .32em; }
+  .home-intro .personal-name:lang(zh) { font-size: 3.45rem; }
+  .bio-copy { font-size: 1.065rem; line-height: 1.65; max-width: 34rem; }
+  .bio-copy:lang(zh) { font-size: 1rem; max-width: none; }
+  .home-intro .contact-links { margin-top: 1rem; }
+  .home-art { width: min(110%, 34rem); margin: .5rem auto 0; align-self: center; }
+  .home-selected { padding-top: 2rem; }
+  .home-writing { display: flex; flex-direction: column; gap: 2.5rem; margin-top: 3.25rem; padding-top: 2rem; }
+  .home-writing .writing-list a { min-height: 4.6rem; gap: .8rem; padding: 1rem 0; }
+  .preview-copy { padding: .9rem 0 0; }
+  .preview-copy .preview-caption { font-size: .945rem; }
+}
+@media (max-width: 660px) {
+  .preview-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .preview-copy h3 { font-size: 1.65rem; margin-top: .4rem; }
+  .home-art { margin-inline: -5%; }
+  .preview-image { aspect-ratio: 1.82; }
+}
+@media (max-width: 360px) {
+  .home-intro { padding-top: 2.5rem; }
+  .home-intro .personal-name { font-size: 13vw; }
+  .bio-copy { font-size: 1rem; }
+}

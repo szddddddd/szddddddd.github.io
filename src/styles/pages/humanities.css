@@ -1,386 +1,101 @@
-.humanities-hero {
-  grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.38fr);
-  align-items: end;
+@font-face {
+  font-family: "Seaside Reading"; font-style: normal; font-weight: 430; font-display: swap;
+  src: url('/fonts/noto-serif-sc/reading.woff2') format('woff2');
+  unicode-range: U+3000-303F,U+4E00-9FFF,U+FF00-FFEF,U+2014,U+2018-201D,U+2026;
 }
-
-.humanities-hero__copy {
-  display: grid;
-  gap: 1rem;
+.return-essays { margin-top: clamp(1.85rem,3.3vw,3rem); }
+.essay-heading {
+  display: grid; grid-template-columns: minmax(0,47.5rem) minmax(11rem,16.5rem); align-items: center;
+  justify-content: space-between; gap: clamp(2rem,6vw,6rem); padding: 2.65rem 1.4% 4.3rem 0; border-bottom: 1px solid var(--rule);
 }
-
-.humanities-hero__copy > p:not(.eyebrow) {
-  max-width: 44rem;
+.essay-heading .meta { color: var(--sea); font-size: .92rem; }
+.essay-heading h1 { font-size: clamp(2.6rem,4.55vw,4.1rem); margin-block: 1.13rem .55rem; text-wrap: pretty; }
+.essay-heading h1:lang(zh) { font-size: clamp(2.04rem,3.54vw,3.23rem); text-wrap: balance; }
+.essay-subtitle { font: italic 440 clamp(1.5rem,2.14vw,1.98rem)/1.24 var(--serif); color: var(--muted); letter-spacing: -.02em; text-wrap: balance; }
+.essay-subtitle:lang(zh) { font-style: normal; font-size: clamp(1.24rem,1.9vw,1.64rem); line-height: 1.58; letter-spacing: 0; }
+.essay-lead { font-size: clamp(1.02rem,1.29vw,1.11rem); margin-top: 1.45rem; max-width: 42rem; text-wrap: pretty; }
+.essay-heading .inline-links { margin-top: 1.4rem; gap: .68rem 1.7rem; }
+.essay-heading a { color: var(--sea); min-height: 2.25rem; }
+.essay-heading a span { font-size: .88rem; font-weight: 420; color: var(--muted); }
+.essay-front { display: block; width: 100%; transform: rotate(2.5deg); box-shadow: .45rem 1rem 1.8rem -.65rem #2e251c46, .08rem .16rem .24rem #2e251c30; border-radius: .12rem .4rem .4rem .12rem; }
+.essay-progress { height: 2px; position: sticky; top: 0; z-index: 2; }
+.essay-progress span { display: block; height: 100%; background: var(--coral); transform-origin: left; transform: scaleX(0); }
+.reading-room { display: grid; grid-template-columns: 21% minmax(0,43rem); gap: clamp(2rem,6vw,5.8rem); padding-block: clamp(3rem,5.75vw,5.25rem); }
+.reading-sidebar { position: sticky; top: 2rem; max-height: calc(100svh - 4rem); overflow-y: auto; overscroll-behavior: contain; }
+.reader-contents p { font-size: .98rem; font-weight: 620; color: var(--ink); margin-bottom: .88rem; }
+.reader-contents ol { border-left: 1px solid var(--rule); list-style: none; padding: 0; }
+.reader-contents a { display: block; font-size: .93rem; line-height: 1.65; padding: .45rem .15rem .45rem .88rem; margin-left: -1px; text-wrap: pretty; }
+.reader-contents a:hover { color: var(--accent); }
+.reader-contents a:focus-visible { outline-offset: -2px; }
+.reader-contents a[aria-current] { box-shadow: inset 2px 0 var(--coral); color: var(--ink); font-weight: 600; }
+.reader-adjust { display: flex; align-items: center; gap: .72rem; margin-top: 1.65rem; font-size: .89rem; }
+.reader-adjust button { border: 1px solid var(--line); width: 2.2rem; height: 2.2rem; }
+.essay-tags { color: var(--muted); font-size: .86rem; margin: 1.65rem 0 .1rem; text-wrap: pretty; }
+.reading-text {
+  --size-offset: 0rem; font-family: 'Seaside Reading','Newsreader','Songti SC','Noto Serif CJK SC',SimSun,serif; color: var(--ink);
+  font-size: calc(1.135rem + var(--size-offset)); font-weight: 430; line-height: 2.02; letter-spacing: .024em;
+  overflow-wrap: anywhere; text-autospace: normal; font-kerning: normal;
 }
-
-.humanities-hero__index {
-  position: relative;
-  min-height: 10rem;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--page-accent) 42%, var(--glass-border));
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--page-accent) 7%, var(--glass-surface-soft));
+.reading-text:focus { outline: none; }
+.reading-text .reader-byline { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; justify-content: space-between; color: var(--muted); margin: 0 0 2rem; font: 480 .925rem/1.6 var(--sans); }
+.reading-text .reader-byline span:first-child { color: var(--ink); }
+.reading-text h2 { margin: 2.2em 0 .85em; line-height: 1.5; font-size: 1.45em; font-weight: 550; text-wrap: pretty; }
+.reading-text .reader-byline + h2 { margin-top: 0; }
+.reading-text h3 { font-size: 1.14em; line-height: 1.58; margin: 1.9em 0 .65em; }
+.reading-text h2 + h3 { margin-top: .85em; }
+.reading-text p { margin: 0 0 1.12em; text-align: justify; }
+.reading-text sup { line-height: 0; font: 560 .72em/0 var(--sans); }
+.reading-text sup a, .bibliography a { color: var(--sea); padding-inline: .12em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .21em; }
+.reading-text sup a:hover, .bibliography a:hover { color: var(--accent); }
+.margin-note {
+  position: fixed; z-index: 5; width: min(24rem,calc(100vw - 2rem)); max-height: 42dvh;
+  overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: .9rem 1.15rem;
+  font: 440 .94rem/1.75 var(--sans); color: var(--text); background: var(--sheet);
+  border: 1px solid var(--line); border-left: 3px solid var(--sea); border-radius: .26rem;
+  box-shadow: 0 .6rem 1.8rem #14262217;
 }
-
-.humanities-hero__index::before,
-.humanities-hero__index::after,
-.humanities-hero__index i,
-.humanities-hero__index b {
-  position: absolute;
-  display: block;
-  content: '';
+html[data-motion=enabled] .margin-note:not([hidden]) { animation: unfold-note .19s var(--ease); }
+@keyframes unfold-note { from { opacity: 0; transform: translateY(.27rem); } }
+.reading-text :target { background-color: var(--mark); box-shadow: 0 0 0 .22em var(--mark); border-radius: .08em; }
+.reading-text h2:target { background: none; box-shadow: none; }
+.reading-text .bibliography, .reading-text .original-keywords {
+  text-align: left; line-height: 1.8; font: 410 .875em/1.8 var(--sans); color: var(--text); margin-bottom: .8em; letter-spacing: 0;
 }
-
-.humanities-hero__index::before {
-  top: 25%;
-  left: 18%;
-  width: 65%;
-  height: 1px;
-  background: color-mix(in srgb, var(--page-accent) 68%, transparent);
-  box-shadow: 0 1.2rem 0 color-mix(in srgb, var(--page-accent) 42%, transparent), 0 2.4rem 0 color-mix(in srgb, var(--page-accent) 28%, transparent), 0 3.6rem 0 color-mix(in srgb, var(--page-accent) 52%, transparent);
-  transform: rotate(-7deg);
+.reading-text .original-keywords { padding-left: 1em; border-left: 2px solid var(--sea); }
+.essay-colophon { display: grid; justify-items: center; gap: 1.2rem; padding-top: 3.2rem; }
+.essay-colophon .icon { color: var(--coral); }
+.essay-colophon p { font: 420 .92rem/1.7 var(--sans); color: var(--muted); text-align: center; margin: 0; }
+.essay-tail { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; border-top: 1px solid var(--rule); padding-top: 2.05rem; }
+.essay-tail a:first-child { flex-shrink: 0; }
+.essay-tail a:last-child { text-align: right; max-width: 60%; }
+@media (max-width: 960px) {
+  .essay-heading { grid-template-columns: minmax(0,1fr) 24%; gap: 2.1rem; }
+  .reading-room { display: block; max-width: 42rem; margin-inline: auto; padding-top: 2.1rem; }
+  .reading-sidebar { position: static; max-height: unset; overflow: visible; padding-bottom: 1.55rem; margin-bottom: 2rem; border-bottom: 1px solid var(--line); }
+  .reader-contents ol { border: 0; }
+  .reader-contents li { display: inline; }
+  .reader-contents a, .reader-contents a[aria-current] { display: inline-block; color: var(--sea); font-weight: 480; box-shadow: none; padding: .25rem .9rem .25rem 0; margin: 0; }
+  .reader-adjust { margin-top: .85rem; }
+  .essay-tags { margin: 1rem 0 0; }
 }
-
-.humanities-hero__index::after {
-  top: 17%;
-  bottom: 15%;
-  left: 13%;
-  width: 1px;
-  background: color-mix(in srgb, var(--page-accent) 58%, transparent);
-  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--page-accent) 22%, transparent);
+@media (max-width: 675px) {
+  .essay-heading { display: block; padding: 1.9rem 0 2rem; }
+  .essay-heading h1 { font-size: clamp(2.15rem,8.15vw,3rem); }
+  .essay-heading h1:lang(zh) { font-size: clamp(1.85rem,7.3vw,2.85rem); }
+  .essay-heading .inline-links { gap: .3rem 1.1rem; }
+  .essay-heading .inline-links a { font-size: .89rem; }
+  .essay-front { margin: 1.85rem auto 1.1rem; width: min(52%,13rem); }
+  .reading-room { padding: 1.55rem 0 3rem; }
+  .reading-text { font-size: calc(1.07rem + var(--size-offset)); line-height: 1.95; letter-spacing: .008em; }
+  .reading-text h2 { font-size: 1.33em; }
+  .reading-text h3 { font-size: 1.09em; }
+  .reader-contents p { margin-bottom: .42rem; }
+  .essay-tail a { font-size: .86rem; }
 }
-
-.humanities-hero__index i:nth-child(1) { top: 21%; right: 17%; width: 2.5rem; height: 1px; background: var(--page-accent); transform: rotate(38deg); }
-.humanities-hero__index i:nth-child(2) { bottom: 20%; left: 25%; width: 3.8rem; height: 1px; background: color-mix(in srgb, var(--page-accent) 64%, transparent); transform: rotate(12deg); }
-.humanities-hero__index i:nth-child(3) { right: 21%; bottom: 18%; width: 0.42rem; height: 0.42rem; border: 1px solid var(--page-accent); border-radius: 50%; background: var(--glass-surface); box-shadow: 0 0 0.8rem color-mix(in srgb, var(--page-accent) 58%, transparent); }
-.humanities-hero__index b { top: 48%; left: 31%; width: 0.36rem; height: 0.36rem; border: 1px solid var(--page-accent); border-radius: 50%; background: var(--glass-surface); }
-
-.humanities-archive {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 1.25rem;
-  padding: 1.25rem 0 3.75rem;
-}
-
-.humanities-archive__heading {
-  grid-column: 1 / span 4;
-  align-self: start;
-  border: 1px solid var(--glass-border);
-  border-radius: 0.65rem;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  padding: 1.35rem;
-  backdrop-filter: blur(16px) saturate(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-}
-
-.humanities-archive__heading h2 {
-  margin-top: 0.55rem;
-  color: var(--color-text);
-  font-family: var(--font-serif);
-  font-size: 2.15rem;
-  font-weight: 400;
-  line-height: 0.98;
-}
-
-.humanities-archive__heading > p:last-child {
-  margin-top: 0.9rem;
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
-  line-height: 1.58;
-}
-
-.humanities-essay-list {
-  grid-column: 5 / -1;
-  display: grid;
-  gap: 0.9rem;
-}
-
-.humanities-essay-card {
-  display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr) minmax(8rem, 0.28fr);
-  gap: 1rem;
-  align-items: start;
-  border: 1px solid var(--glass-border);
-  border-radius: 0.65rem;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  padding: 1.2rem;
-  backdrop-filter: blur(16px) saturate(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
-}
-
-.humanities-essay-card:hover,
-.humanities-essay-card:focus-within {
-  border-color: color-mix(in srgb, var(--page-accent) 64%, var(--glass-border));
-  background: var(--glass-surface-strong);
-  transform: translateY(-2px);
-}
-
-.humanities-essay-card__number {
-  color: var(--page-accent);
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.humanities-essay-card__main h3 {
-  margin-top: 0.36rem;
-  color: var(--color-text);
-  font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 2.2vw, 2rem);
-  font-weight: 400;
-  line-height: 1.03;
-}
-
-.humanities-essay-card__subtitle {
-  margin-top: 0.36rem;
-  color: color-mix(in srgb, var(--page-accent) 66%, var(--color-text));
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.humanities-essay-card__abstract {
-  max-width: 46rem;
-  margin-top: 0.7rem;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-  line-height: 1.58;
-}
-
-.humanities-essay-card__tags {
-  gap: 0.36rem;
-  margin-top: 0.9rem;
-}
-
-.humanities-essay-card__tags li {
-  border-color: color-mix(in srgb, var(--page-accent) 36%, var(--chip-border));
-  font-size: 0.69rem;
-}
-
-.humanities-essay-card__meta {
-  display: grid;
-  align-content: space-between;
-  gap: 1.2rem;
-  min-height: 100%;
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.69rem;
-  line-height: 1.5;
-}
-
-.humanities-essay-card__meta .text-link {
-  color: var(--page-accent);
-}
-
-.essay-reader {
-  display: grid;
-  gap: 1.25rem;
-  padding-top: 3.5rem;
-}
-
-.essay-reader__masthead,
-.essay-reader__reference,
-.essay-reader__document {
-  border: 1px solid var(--glass-border);
-  border-radius: 0.65rem;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(16px) saturate(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-}
-
-.essay-reader__masthead {
-  display: grid;
-  gap: 0.9rem;
-  padding: clamp(1.5rem, 4vw, 3rem);
-}
-
-.essay-reader__masthead > .text-link {
-  width: max-content;
-  max-width: 100%;
-  margin-bottom: 0.5rem;
-}
-
-.essay-reader__masthead h1 {
-  max-width: 54rem;
-  color: var(--color-text);
-  font-family: var(--font-serif);
-  font-size: clamp(2.45rem, 5.4vw, 5rem);
-  font-weight: 400;
-  line-height: 0.97;
-}
-
-.essay-reader__subtitle {
-  max-width: 48rem;
-  color: color-mix(in srgb, var(--page-accent) 66%, var(--color-text));
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
-}
-
-.essay-reader__abstract {
-  max-width: 58rem;
-  color: var(--color-text-muted);
-  font-size: 1rem;
-  line-height: 1.68;
-}
-
-.essay-reader__layout {
-  display: grid;
-  grid-template-columns: minmax(13rem, 0.32fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.essay-reader__reference {
-  position: sticky;
-  top: calc(var(--ribbon-height) + 1rem);
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.15rem;
-}
-
-.essay-reader__reference dl {
-  display: grid;
-  gap: 0.78rem;
-  margin: 0;
-}
-
-.essay-reader__reference dl div {
-  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 74%, transparent);
-  padding-bottom: 0.78rem;
-}
-
-.essay-reader__reference dt {
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  text-transform: uppercase;
-}
-
-.essay-reader__reference dd {
-  margin: 0.24rem 0 0;
-  color: var(--color-text);
-  font-size: 0.84rem;
-  line-height: 1.45;
-}
-
-.essay-reader__contents {
-  display: grid;
-  gap: 0.55rem;
-  margin: 0.55rem 0 0;
-  padding-left: 1.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  line-height: 1.45;
-}
-
-.essay-reader__document {
-  overflow: hidden;
-}
-
-.essay-reader__document-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--glass-border);
-  padding: 0.85rem 1rem;
-}
-
-.essay-reader__document iframe {
-  display: block;
-  width: 100%;
-  height: min(75rem, 88svh);
-  border: 0;
-  background: #f7f5ef;
-}
-
-.atlas-home__humanities-object {
-  position: absolute;
-  inset: 0;
-  display: block;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--node-accent) 6%, transparent);
-}
-
-.atlas-home__humanities-object::before,
-.atlas-home__humanities-object::after,
-.atlas-home__humanities-object i,
-.atlas-home__humanities-object b {
-  position: absolute;
-  display: block;
-  content: '';
-}
-
-.atlas-home__humanities-object::before {
-  top: 25%;
-  left: 16%;
-  width: 68%;
-  height: 1px;
-  background: color-mix(in srgb, var(--node-accent) 72%, transparent);
-  box-shadow: 0 0.9rem 0 color-mix(in srgb, var(--node-accent) 38%, transparent), 0 1.8rem 0 color-mix(in srgb, var(--node-accent) 58%, transparent), 0 2.7rem 0 color-mix(in srgb, var(--node-accent) 28%, transparent);
-  transform: rotate(-8deg);
-}
-
-.atlas-home__humanities-object::after {
-  top: 16%;
-  bottom: 15%;
-  left: 12%;
-  width: 1px;
-  background: color-mix(in srgb, var(--node-accent) 56%, transparent);
-}
-
-.atlas-home__humanities-object i:nth-child(1) { top: 18%; right: 18%; width: 1.9rem; height: 1px; background: var(--node-accent); transform: rotate(32deg); }
-.atlas-home__humanities-object i:nth-child(2) { right: 22%; bottom: 19%; width: 0.36rem; height: 0.36rem; border: 1px solid var(--node-accent); border-radius: 50%; background: var(--color-bg); }
-.atlas-home__humanities-object i:nth-child(3) { bottom: 24%; left: 27%; width: 2.4rem; height: 1px; background: color-mix(in srgb, var(--node-accent) 65%, transparent); transform: rotate(12deg); }
-.atlas-home__humanities-object b { top: 46%; left: 34%; width: 0.32rem; height: 0.32rem; border: 1px solid var(--node-accent); border-radius: 50%; background: var(--color-bg); }
-
-@media (max-width: 820px) {
-  .humanities-hero,
-  .humanities-archive,
-  .essay-reader__layout {
-    grid-template-columns: 1fr;
-  }
-
-  .humanities-archive__heading,
-  .humanities-essay-list {
-    grid-column: 1;
-  }
-
-  .humanities-hero__index {
-    min-height: 7.5rem;
-  }
-
-  .essay-reader__reference {
-    position: static;
-  }
-}
-
-@media (max-width: 560px) {
-  .humanities-essay-card {
-    grid-template-columns: 2.2rem minmax(0, 1fr);
-  }
-
-  .humanities-essay-card__meta {
-    grid-column: 2;
-    grid-row: 2;
-    min-height: 0;
-  }
-
-  .humanities-essay-card__meta .text-link {
-    margin-top: 0.15rem;
-  }
-
-  .essay-reader {
-    padding-top: 2rem;
-  }
-
-  .essay-reader__document-bar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .essay-reader__document iframe {
-    height: 72svh;
-  }
+@media print {
+  .reading-room { display: block; padding-block: 1rem; }
+  .reading-room aside, .essay-progress, .essay-tail, .essay-colophon, .return-essays, .essay-heading .inline-links { display: none; }
+  .reading-text { font-size: 11pt; }
+  .essay-heading { padding-top: 0; }
+  .essay-front { width: 10rem; }
 }

@@ -1,21 +1,10 @@
-# Adding a Project
+# Add a project and a report
 
-Projects use the same manifest-driven workflow as Notes. A new project requires one factual manifest, one bilingual content manifest, and its public assets. Do not add route wrappers, project-specific Astro components, i18n top-level keys, or registry entries.
+A project has a fact file, a document file and public assets. Astro discovers both TypeScript files automatically. The course archive is a filtered view of the same collection.
 
-## 1. Choose a stable slug
+## 1. Set the project identity
 
-Use a lowercase URL-safe slug such as `example-project`. Published slugs are public API and must not be renamed.
-
-The generated routes are automatic:
-
-```text
-/projects/example-project/
-/zh/projects/example-project/
-```
-
-## 2. Add the factual manifest
-
-Create `src/data/projects/facts/example-project.ts`:
+Choose a permanent lowercase slug, such as `example-project`. Create `src/data/projects/facts/example-project.ts`. The following example assumes you have supplied a real cover image and report in `public/projects/example-project/`.
 
 ```ts
 import { defineProject } from '../projectSchema';
@@ -23,29 +12,26 @@ import { defineProject } from '../projectSchema';
 export default defineProject({
   id: 'example-project',
   slug: 'example-project',
-  number: '08',
-  sortOrder: 80,
+  number: '09',
+  sortOrder: 90,
   featured: false,
   isPublic: true,
-  title: { en: 'English title', zh: '中文标题' },
-  type: { en: 'Research Project', zh: '研究项目' },
-  course: { en: 'Course or context', zh: '课程或项目背景' },
+  title: { en: 'Project title', zh: '项目标题' },
+  course: { en: 'Course name', zh: '课程名称' },
+  type: { en: 'Course project', zh: '课程项目' },
   year: '2026',
-  description: { en: 'Method description.', zh: '方法描述。' },
-  summary: { en: 'Index summary.', zh: '索引摘要。' },
+  description: { en: 'Context and method.', zh: '背景和方法。' },
+  summary: { en: 'The question and a finding.', zh: '问题和发现。' },
   categories: ['3d-vision', 'coursework'],
-  displayTags: [
-    { en: '3D Vision', zh: '三维视觉' },
-    { en: 'Method', zh: '方法' },
-  ],
-  allTags: ['3D Vision', 'Method'],
-  tags: ['3D Vision', 'Method'],
+  displayTags: [{ en: '3D vision', zh: '三维视觉' }],
+  tags: ['3D vision'],
+  allTags: ['3D vision'],
   image: '/projects/example-project/cover.png',
   cover: {
     src: '/projects/example-project/cover.png',
-    alt: { en: 'Describe the real cover.', zh: '描述真实封面。' },
+    alt: { en: 'What the figure shows', zh: '图中展示的内容' },
   },
-  spatialAccent: '#8b7cff',
+  spatialAccent: '#287375',
   links: {
     details: { en: '/projects/example-project/', zh: '/zh/projects/example-project/' },
     report: '/projects/example-project/report.pdf',
@@ -53,105 +39,64 @@ export default defineProject({
 });
 ```
 
-IDs and numbers must be unique. Use only factual categories: `3d-vision`, `medical-imaging`, `creative-coding`, and `coursework`. Omit unavailable links instead of using empty strings.
+Keep `number` unique and `id` identical to `slug`. Use categories declared in [projectSchema.ts](../src/data/projects/projectSchema.ts). Include `coursework` only when the work belongs to a course. Omit unavailable resource links. Keep private material outside `public/`, even with `isPublic` set to false. That flag controls page generation and listing.
 
-## 3. Add the content manifest
+The title and summary set both the visible page opening and its search metadata. Use [selection.ts](../src/data/selection.ts) for shorter cover titles and custom artwork. Its `selected` list sets the home selection and the first entries on the projects page. The old `featured` and `spatialAccent` fields are retained in the schema for compatibility.
 
-Create `src/data/projects/content/example-project.ts` with `defineProjectContent()`.
+## 2. Write the two versions together
 
-Each locale document must provide `metaTitle`, `metaDescription`, `hero`, `metadata`, and `details`. The shared `sections` array defines presentation with discriminated blocks:
+Create `src/data/projects/content/example-project.ts`. Section headings, captions and text paths are relative to the selected document. Keep section IDs stable for bookmarks.
 
 ```ts
 import { defineProjectContent } from '../contentSchema';
+import project from '../facts/example-project';
 
-const en = {
-  metaTitle: 'Example Project — Song Zidong',
-  metaDescription: 'Search description.',
-  hero: {
-    eyebrow: 'Research Project / 3D Vision',
-    title: 'Example Project',
-    subtitle: 'One-sentence project statement.',
-    affiliation: 'Research context · 2026',
-  },
-  metadata: ['3D Vision', 'Method'],
-  details: [
-    { label: 'Type', value: 'Research Project' },
-    { label: 'Year', value: '2026' },
-  ],
-  labels: { summary: 'Summary', method: 'Method' },
-  sections: { overview: 'Overview', method: 'Method', gallery: 'Visuals' },
-  overview: 'Overview paragraph.',
-  overviewBullets: ['First contribution.', 'Second contribution.'],
-  methodCards: [{ title: 'Stage one', items: ['Step A', 'Step B'] }],
-  gallery: [{ src: '/projects/example-project/result.png', alt: 'Result description.', caption: 'Result caption.' }],
-} as const;
-
-const zh = {
-  ...en,
-  metaTitle: '示例项目 — 宋梓冬',
-  metaDescription: '中文搜索描述。',
-  hero: { eyebrow: '研究项目 / 三维视觉', title: '示例项目', subtitle: '一句话项目说明。', affiliation: '项目背景 · 2026' },
-  metadata: ['三维视觉', '方法'],
-  details: [{ label: '类型', value: '研究项目' }, { label: '年份', value: '2026' }],
-  labels: { summary: '摘要', method: '方法' },
-  sections: { overview: '概览', method: '方法', gallery: '图像' },
-  overview: '中文概览。',
-  overviewBullets: ['贡献一。', '贡献二。'],
-  methodCards: [{ title: '阶段一', items: ['步骤 A', '步骤 B'] }],
-  gallery: [{ src: '/projects/example-project/result.png', alt: '结果描述。', caption: '结果图。' }],
-} as const;
+function document(lang: 'en' | 'zh') {
+  const zh = lang === 'zh';
+  return {
+    metaTitle: project.title[lang],
+    metaDescription: project.summary[lang],
+    hero: {
+      eyebrow: project.type[lang],
+      title: project.title[lang],
+      subtitle: project.summary[lang],
+    },
+    metadata: [project.course[lang], project.year],
+    details: [
+      { label: zh ? '课程' : 'Course', value: project.course[lang] },
+      { label: zh ? '年份' : 'Year', value: project.year },
+    ],
+    sections: { results: zh ? '实验结果' : 'Results' },
+    finding: zh ? '结果和局限。' : 'Results and limitations.',
+    result: {
+      src: '/projects/example-project/result.png',
+      alt: zh ? '图中可见的差别' : 'The visible difference',
+      caption: zh ? '图注。' : 'Figure caption.',
+    },
+  };
+}
 
 export default defineProjectContent({
-  id: 'example-project',
-  heroActions: [{ type: 'project-link', link: 'report', label: 'report', optional: true }],
-  documents: { en, zh },
-  sections: [
-    {
-      eyebrow: 'EXAMPLE',
-      title: 'sections.overview',
-      intro: 'overview',
-      blocks: [{ type: 'bullet-panel', items: 'overviewBullets', label: 'labels.summary' }],
-    },
-    {
-      title: 'sections.method',
-      blocks: [{ type: 'card-grid', items: 'methodCards', label: 'labels.method' }],
-    },
-    {
-      title: 'sections.gallery',
-      blocks: [{ type: 'gallery', items: 'gallery' }],
-    },
-  ],
+  id: project.id,
+  heroActions: [{ type: 'project-link', link: 'report', label: 'report' }],
+  documents: { en: document('en'), zh: document('zh') },
+  sections: [{
+    id: 'results',
+    title: 'sections.results',
+    intro: 'finding',
+    blocks: [{ type: 'figure', item: 'result' }],
+  }],
 });
 ```
 
-Available block types are defined in `src/data/projects/contentSchema.ts`. Prefer existing block types and CSS classes; extend the schema only when a genuinely new semantic presentation cannot be represented.
+Add the result image to the project folder. Other available blocks are listed in [contentSchema.ts](../src/data/projects/contentSchema.ts). Use the existing gallery, table, text and math components for ordinary sections. A bespoke study can have its own component in `src/components/projects/`. Every static figure should still have a coherent caption and original link.
 
-## 4. Add assets
+## 3. List the report if appropriate
 
-Put web-facing images, PDFs, slides, and videos under:
+Add an entry to `technicalReports` in [publications.ts](../src/data/publications.ts). Use the PDF title and author order from the source. Leave out an uncredited byline. `projectId` resolves the report, course, project link and optional code and slides. A competition report can specify its own `venue`. Keep `peerReviewed` for work that has actually undergone peer review.
 
-```text
-public/projects/example-project/
-```
+For page previews, set `pages` to the PDF page count and `excerpts` to two one-based page numbers with bilingual captions. Pick pages that describe methods and results without exposing personal identifiers. Run `node --experimental-strip-types scripts/art/reports.mjs` with Poppler installed. The script expects one filename ending in `report.pdf` per participating project. A report without excerpts works with the PDF link alone.
 
-Put editable reports, TeX, source snapshots, raw data, and course material under:
+## 4. Verify
 
-```text
-.local-archive/reference/source-materials/projects/example-project/
-```
-
-Never link the website directly to `.local-archive/`. The directory is intentionally ignored and does not exist in CI or on GitHub Pages. The build rejects missing local figure paths referenced from content documents.
-
-## 5. Optional publication record
-
-For a real course report, add a `technicalReports` entry in `src/data/publications.ts` using the project ID. The publication item resolves project facts and links from the project registry.
-
-## 6. Verify
-
-```bash
-npm run check
-npm run build
-git diff --check
-```
-
-Check both locale URLs, language switching, canonical and hreflang metadata, cover alt text, category filtering, downloads, and the Projects active navigation state. Confirm the page remains readable without JavaScript and WebGL.
+Run `npm test`, check both languages, and follow the project and PDF links from the archive. Confirm mobile wrapping, cover descriptions, captions, actual file sizes and anchor navigation. Commit the source assets and any new `public/reports/` files. The generated `public/previews/` directory stays local.

@@ -1,0 +1,89 @@
+---
+import type { Lang } from '../../i18n';
+import type { Project } from '../../data/projects';
+import { shortFilms, projectCover } from '../../data/selection';
+import { imageProps } from '../../lib/previews';
+import Icon from '../ui/Icon.astro';
+import CoverStudy from '../home/CoverStudy.astro';
+import ResearchFigure from './ResearchFigure.astro';
+import TeddyStudy from './TeddyStudy.astro';
+interface Props { lang: Lang; project: Project; caption: string }
+const {lang,project,caption}=Astro.props;
+const cover=projectCover(project,lang);
+const zh=lang==='zh';
+const film=shortFilms[project.id];
+const size='(max-width: 800px) 90vw, (max-width: 1260px) 42vw, 512px';
+const play=zh?'播放三维插画':'Play the 3D illustration';
+const pause=zh?'暂停三维插画':'Pause the 3D illustration';
+const transition='view-transition-name: illustration-'+project.id;
+const segmentation=project.id==='bme1312-proj2';
+const target=segmentation ? '#mri-layers' : '#results';
+const targetText=segmentation ? (zh?'切换 MRI 对比度与标注':'Compare MRI contrasts and masks')
+  : (zh?'比较重建前后的切片':'Compare the original and reconstructed slices');
+---
+{project.id==='cs182' ? <TeddyStudy lang={lang} src={cover.src} alt={cover.alt}/> :
+ film ? (
+  <a class="study-print film" href={'/illustrations/motion/'+film+'.mp4'} style={transition} data-play-label={play} data-pause-label={pause}
+    aria-label={play+' · '+cover.title} title={play} type="video/mp4">
+    <img {...imageProps(cover.src,size)} alt={cover.alt}/>
+    <span class="transport"><Icon name="play" size={18}/><Icon name="pause" size={18}/></span>
+  </a>
+ ) : project.id==='bme1312' || segmentation ? (
+  <a class="study-print" href={target} title={targetText} aria-label={targetText} style={transition}>
+    <CoverStudy id={project.id} src={cover.src} alt={cover.alt} sizes={size}/>
+  </a>
+ ) : <ResearchFigure hero src={project.cover.src} alt={project.cover.alt[lang]} caption={caption}/>
+}
+<script>
+  const link=document.querySelector<HTMLAnchorElement>('.study-print.film');
+  if (link && document.createElement('video').canPlayType('video/mp4')) {
+    const movie=document.createElement('video');
+    const name=link.querySelector('img')!.alt;
+    movie.setAttribute('aria-hidden','true');
+    movie.muted=true;
+    movie.playsInline=true;
+    movie.disablePictureInPicture=true;
+    movie.preload='none';
+    movie.src=link.href;
+    const paint=()=>{
+      const label=movie.paused ? link.dataset.playLabel! : link.dataset.pauseLabel!;
+      link.title=label;
+      link.setAttribute('aria-label',label+' · '+name);
+      link.toggleAttribute('data-playing',!movie.paused);
+    };
+    const toggle=()=>{
+      if (!movie.paused) { movie.pause(); return }
+      if (!movie.parentElement) link.prepend(movie);
+      void movie.play().catch(()=>{ link.removeAttribute('data-reel'); paint() });
+    };
+    const play=(e:MouseEvent)=>{
+      if(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.button!==0)return;
+      e.preventDefault();
+      toggle();
+    };
+    movie.addEventListener('playing',()=>{link.setAttribute('data-reel','');paint()});
+    movie.addEventListener('pause',paint);
+    movie.addEventListener('ended',()=>link.removeAttribute('data-reel'));
+    movie.addEventListener('error',()=>{
+      link.removeAttribute('data-reel');
+      link.removeEventListener('click',play);
+      link.removeAttribute('role');
+    });
+    link.setAttribute('role','button');
+    link.addEventListener('click',play);
+    link.addEventListener('keydown',e=>{
+      if(e.key===' ' && link.hasAttribute('role')) { e.preventDefault(); toggle() }
+    });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)movie.pause()});
+    new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)movie.pause()}).observe(link);
+  }
+</script>
+<style>
+  .study-print { display:block; position:relative; width:100%; aspect-ratio:1.65; border-radius:var(--radius); overflow:hidden; background:var(--wash); }
+  .film img,.film :global(video) { width:100%; height:100%; inset:0; position:absolute; object-fit:cover; }
+  .film img { transition: opacity .18s ease-in; }
+  .film[data-reel] img { opacity:0; }
+  .transport { display:grid; place-items:center; position:absolute; bottom:.7rem; right:.7rem; width:2.15rem; height:2.15rem; border-radius:50%; background:#fcfaf0eb; color:#222f28; transition: transform .22s var(--ease); }
+  .film:is(:hover,:focus-visible) .transport { transform:scale(1.12); background:#fcfaf0; }
+  .film:not([data-playing]) :global(.icon-pause),.film[data-playing] :global(.icon-play) { display:none; }
+</style>

@@ -1,48 +1,275 @@
 ---
 import type { Lang } from '../../i18n';
+import { imageProps } from '../../lib/previews';
+import Icon from '../ui/Icon.astro';
 interface Props { lang: Lang }
-const { lang } = Astro.props as Props;
-const label = lang === 'zh' ? '可交互的泰拉瑞亚海岛：田园农庄、岛内树林、点击出航捕鱼与收集鱼获，海盗白天炮击鲨鱼' : 'An interactive Terraria island with gardens, inland trees, clickable fishing trips and catch collection, and daytime pirate shark battles';
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const scene = zh ? '海边小岛' : 'Seaside island';
+const art = zh ? '岛上有大树、农场、灯塔和木栈桥，帆船在浅海航行。' : 'A tiny three-dimensional island with a treehouse, a farm, a lighthouse and boats at the pier.';
+const rotate = zh ? '拖动旋转' : 'Drag to rotate';
+const keyboard = zh ? '用左右方向键旋转，按 Home 复位。' : 'Use the left and right arrow keys to rotate and Home to reset.';
+const explore = zh ? '探索小岛' : 'Explore island';
+const reset = zh ? '恢复视角' : 'Reset view';
+const sizes = '(max-width: 550px) 98vw, (max-width: 780px) 544px, (max-width: 1270px) 49vw, 625px';
+const pause = zh ? '暂停动画' : 'Pause animation';
+const play = zh ? '播放动画' : 'Play animation';
+const buttons = [
+  ['out', 'minus', zh ? '缩小' : 'Zoom out'],
+  ['in', 'plus', zh ? '放大' : 'Zoom in'],
+] as const;
 ---
-<voxel-habitat data-lang={lang} role="group" aria-label={label}>
-  <img src="/assets/pixel-habitat/coastal-3d.png" width="960" height="720" alt="" aria-hidden="true" />
-  <canvas aria-hidden="true"></canvas>
-  <div class="scene-controls" aria-label={lang === 'zh' ? '场景视角' : 'Scene view'}>
-    <button type="button" data-zoom="in" aria-label={lang === 'zh' ? '放大场景' : 'Zoom in'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button>
-    <button type="button" data-zoom="out" aria-label={lang === 'zh' ? '缩小场景' : 'Zoom out'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
-    <button type="button" data-zoom="reset" aria-label={lang === 'zh' ? '复位场景' : 'Reset scene'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" /></svg></button>
+<voxel-habitat data-lang={lang} role="group" aria-label={scene}>
+  <div class="island-paper">
+    <div class="island-graphics">
+      <img class="day-print" {...imageProps('/illustrations/island-day.webp',sizes)} alt={art} fetchpriority="high" />
+      <img class="night-print" {...imageProps('/illustrations/island-night.webp',sizes)} alt={art} loading="lazy" />
+      <canvas aria-label={art + ' ' + keyboard} role="img"></canvas>
+      <div hidden class="turntable" role="slider" tabindex="0" aria-label={scene + ' · ' + rotate}
+        aria-valuemin="0" aria-valuemax="355" aria-valuenow="0" aria-description={art + ' ' + keyboard}></div>
+    </div>
+    <div class="island-caption">
+      <span class="drag-note"><Icon name="orbit" size={19} />{rotate}</span>
+      <button type="button" class="icon-button" data-motion-toggle data-play={play} data-pause={pause} aria-label={pause}>
+        <Icon name="pause" size={16}/><Icon name="play" size={16}/>
+      </button>
+      <button type="button" class="enlarge" data-explore title={explore} aria-label={explore} aria-haspopup="dialog"><Icon name="expand" size={16}/><span>{explore}</span></button>
+    </div>
   </div>
-  <div class="fishery-actions">
-    <button type="button" data-fishery="sail" aria-label={lang === 'zh' ? '出航捕鱼' : 'Set sail'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18l-3 5H6zM11 3v10H4zM14 6l5 7h-5M3 23l3-1 3 1 3-1 3 1 3-1 3 1" /></svg></button>
-    <button type="button" data-fishery="collect" aria-label={lang === 'zh' ? '收集鱼获' : 'Collect catch'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h18l-2 7H5zM5 10c3-5 7-5 10-2l5-3v7l-5-2c-4 3-7 2-10 0z" /></svg></button>
-  </div>
+  <dialog class="island-room" aria-labelledby="island-title">
+    <div class="room-view"></div>
+    <div class="room-top">
+      <div class="chart-label">
+        <button class="compass" type="button" data-zoom="reset" aria-label={reset} title={reset}>
+          <svg viewBox="0 0 60 60" width="60" height="60" fill="none" aria-hidden="true">
+            <circle cx="30" cy="30" r="25" stroke="currentColor" stroke-width=".9"/>
+            <circle cx="30" cy="30" r="21" stroke="currentColor" stroke-width="2" stroke-dasharray=".8 4.698" />
+            <path d="M30 1v10m0 38v10M1 30h10m38 0h10" stroke="currentColor" stroke-width="1.2"/>
+            <g class="needle" stroke-width=".95" stroke-linejoin="round">
+              <path d="M30 9 35 30 30 51 25 30Z" fill="#fff8e1" stroke="#1d3735"/>
+              <path d="M30 9 35 30 30 28 25 30Z" fill="#d24925" stroke="#b23920"/>
+              <circle cx="30" cy="30" r="2.15" fill="#152d2b" stroke="#fff8e1"/>
+            </g>
+          </svg>
+        </button>
+        <div>
+          <h2 id="island-title">{scene}</h2>
+          <div class="room-options">
+            <button type="button" class="sky-option" data-sky>
+              <Icon name="clock" size={16}/><Icon name="sun" size={16}/><Icon name="moon" size={16}/>
+              <span>{zh ? '昼夜循环' : 'Day cycle'}</span>
+            </button>
+            <button type="button" class="icon-button" data-motion-toggle data-play={play} data-pause={pause} aria-label={pause}>
+              <Icon name="pause" size={16}/><Icon name="play" size={16}/>
+            </button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="icon-button" data-close aria-label={zh ? '返回首页' : 'Close island'} autofocus>
+        <Icon name="close" size={22}/>
+      </button>
+    </div>
+    <div class="room-bottom">
+      <div class="room-help">
+        {zh ? '拖动旋转 · 滚轮缩放 · Shift + 拖动平移' : 'Drag to rotate · Scroll to zoom · Shift + drag to pan'}
+      </div>
+      <div class="room-tools">
+        <div class="zoom-tools">
+          {buttons.map(([value, name, text]) => (
+            <button type="button" class="icon-button" data-zoom={value} aria-label={text} title={text}><Icon name={name} size={19}/></button>
+          ))}
+        </div>
+        <div class="fishery-actions">
+          <button type="button" data-fishery="sail"><Icon name="boat" size={19}/>{zh ? '出航' : 'Set sail'}</button>
+          <button type="button" data-fishery="collect" disabled><Icon name="fish" size={19}/>{zh ? '收鱼' : 'Collect'}</button>
+        </div>
+      </div>
+      <div class="voyage-note" role="status" aria-live="polite"></div>
+    </div>
+  </dialog>
 </voxel-habitat>
+
 <script>
-  import { VoxelHabitat } from './voxelHabitat';
-  if (!customElements.get('voxel-habitat')) customElements.define('voxel-habitat', VoxelHabitat);
+  import { horizontalDrag } from '../../lib/gestures';
+  import { installTurntable } from './turntable';
+  const illustration = document.querySelector<HTMLElement>('voxel-habitat');
+  // A cold GPU can block the main thread for several hundred milliseconds.
+  // Keep the page interactive and let the print appear before asking for WebGL.
+  async function afterFirstPaint() {
+    if (performance.getEntriesByName('first-contentful-paint').length) return;
+    if (!window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return;
+    }
+    await new Promise<void>(resolve => {
+      const done = () => {
+        observer.disconnect();
+        clearTimeout(limit);
+        resolve();
+      };
+      const observer = new PerformanceObserver(entries => {
+        if (entries.getEntriesByName('first-contentful-paint').length) done();
+      });
+      const limit = window.setTimeout(done, 1200);
+      observer.observe({type:'paint', buffered:true});
+    });
+  }
+  if (illustration) {
+    horizontalDrag(illustration.querySelector<HTMLElement>('.island-paper')!);
+    installTurntable(illustration, 'preview');
+    const load = async () => {
+      await afterFirstPaint();
+      await new Promise(requestAnimationFrame);
+      if (!illustration.isConnected) return;
+      const canvas=illustration.querySelector('canvas')!;
+      // Skip the Three.js download entirely where it cannot run. The renderer
+      // uses this same WebGL context if the driver supports it.
+      if (!canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'low-power'})) {
+        installTurntable(illustration);
+        return;
+      }
+      const { VoxelHabitat } = await import('./voxelHabitat');
+      if (!customElements.get('voxel-habitat')) customElements.define('voxel-habitat', VoxelHabitat);
+    };
+    const inView = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      inView.disconnect();
+      void load().catch(() => installTurntable(illustration));
+    }, {rootMargin: '160px'});
+    inView.observe(illustration);
+  }
 </script>
 <style>
-  voxel-habitat {
-    display: block;
-    position: relative;
-    width: min(100%, 40rem);
-    aspect-ratio: 4 / 3;
-    margin-top: .5rem;
-    overflow: hidden;
-    border: 1px solid var(--color-line);
-    border-radius: 12px;
-    background: #489ead;
-  }
-  img, canvas { display: block; width: 100%; height: 100%; }
-  canvas { position: absolute; inset: 0; opacity: 0; touch-action: pan-y; cursor: grab; }
+  voxel-habitat { display: block; position: relative; width: 100%; }
+  .island-paper { position: relative; width: 100%; aspect-ratio: 1.48; }
+  .island-graphics { position: absolute; inset: 0; }
+  .island-graphics img, canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .island-graphics img { position: absolute; inset: 0; }
+  :global(html[data-theme="light"]) .night-print,
+  :global(html[data-theme="dark"]) .day-print,
+  voxel-habitat[data-ready] .island-graphics:not([data-away]) img { display: none; }
+  canvas { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; visibility: hidden; cursor: grab; }
   canvas:active { cursor: grabbing; }
-  .scene-controls { position: absolute; top: .65rem; right: .65rem; display: flex; gap: .3rem; z-index: 2; }
-  button { border: 1px solid #ffffff55; border-radius: .4rem; min-width: 2.5rem; height: 2.5rem; padding: 0 .6rem; background: #142d3cdd; color: #fff; cursor: pointer; font: inherit; }
-  button:focus-visible { outline: 2px solid #84e3eb; outline-offset: 2px; }
-  svg { width:1.1rem; height:1.1rem; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-  button { display:grid; place-items:center; background:#142d3c99; }
-  .fishery-actions { position:absolute; bottom:.65rem; right:.65rem; display:flex; gap:.3rem; z-index:2; }
-  button:disabled { opacity:.35; cursor:default; }
-  voxel-habitat[data-ready] canvas { opacity: 1; }
-  voxel-habitat[data-ready] img { visibility: hidden; }
+  canvas:focus-visible { border-radius: 10%; outline-offset: -2px; }
+  voxel-habitat[data-ready] canvas { visibility: visible; }
+  .turntable {
+    position: absolute; inset: 0; touch-action: pan-y pinch-zoom; cursor: grab;
+    background-repeat: no-repeat; background-size: 300% 200%; user-select: none;
+  }
+  .turntable:active { cursor: grabbing; }
+  .turntable:focus-visible { border-radius: 10%; outline-offset: -2px; }
+  voxel-habitat[data-turned] img { visibility: hidden; }
+  .island-caption {
+    position: absolute; inset: auto 4% -.5rem 5%; display: flex;
+    align-items: center; justify-content: flex-end; gap: .18rem; color: var(--muted);
+    font-weight: 480; font-size: .825rem; letter-spacing: -.01em; visibility: hidden;
+    pointer-events: none;
+  }
+  voxel-habitat[data-ready] .island-caption { visibility: visible; }
+  voxel-habitat[data-turntable] .island-caption { visibility: visible; inset-inline: 0; justify-content: center; }
+  voxel-habitat[data-turntable] .island-caption button { display:none; }
+  voxel-habitat[data-turntable] .drag-note { opacity: 1; transform: none; }
+  .drag-note, .enlarge, .sky-option { display: inline-flex; align-items: center; gap: .48rem; }
+  .drag-note { margin-right: .22rem; }
+  .island-caption button { color: inherit; width: 2.25rem; height: 2.25rem; justify-content: center; pointer-events: auto; }
+  .island-caption button:hover { color: var(--ink); }
+  .island-caption .icon-button:hover { background: none; }
+  .enlarge span { display: none; }
+  @media (hover: hover) and (min-width: 781px) {
+    .drag-note { opacity: 0; transform: translateX(.42rem); transition: opacity .24s, transform .42s var(--ease); }
+    .island-paper:is(:hover,:focus-within) .drag-note { opacity: 1; transform: none; }
+    .island-paper:has(canvas:active) .drag-note { opacity: 0; }
+  }
+  @media (hover: none), (max-width: 780px) {
+    .island-caption { justify-content: center; }
+    .island-caption .enlarge { width: auto; color: var(--text); }
+    .enlarge span { display: inline; }
+  }
+  :global(html[data-motion="enabled"]) [data-motion-toggle] :global(.icon-play),
+  :global(html[data-motion="reduced"]) [data-motion-toggle] :global(.icon-pause) { display: none; }
+  .island-room {
+    margin: auto; padding: 0; width: min(96vw, 100rem); height: 93svh;
+    max-width: none; max-height: none; border-radius: .9rem; overflow: hidden;
+    border: 0; background: #85c8c7; color: #143734;
+    --wash-edge: 195 237 226;
+  }
+  .island-room[data-night] { color: #faf6e6; --wash-edge: 16 35 47; }
+  .island-room::backdrop { background: rgba(10, 24, 24, .78); backdrop-filter: blur(7px); }
+  :global(body:has(.island-room[open])) { overflow: hidden; }
+  .island-room[open] { animation: unfolding .38s var(--ease) backwards; }
+  .island-room[open]::backdrop { animation: dim .26s ease-out backwards; }
+  .island-room[open][data-folding]::backdrop { animation: undim .19s ease-in-out forwards; }
+  @keyframes dim { from { opacity: 0; } }
+  @keyframes undim { to { opacity: 0; } }
+  @keyframes unfolding {
+    from { opacity: 0; clip-path: inset(3.5% 5% round 1rem); }
+    to   { opacity: 1; clip-path: inset(0 0 round .9rem); }
+  }
+  .room-view { position: absolute; inset: 0; }
+  .room-view::after {
+    content: ''; pointer-events: none; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 24rem 11rem at left top,rgb(var(--wash-edge)/.86),transparent),
+      radial-gradient(ellipse 31rem 7rem at left bottom,rgb(var(--wash-edge)/.86),transparent);
+  }
+  .room-view canvas { touch-action: none; }
+  .room-view canvas:focus-visible { outline-offset: -5px; border-radius: 1rem; }
+  .room-top, .room-bottom {
+    position: absolute; inset: 1.45rem 1.6rem auto; display: flex; align-items: flex-start;
+    justify-content: space-between; gap: .7rem; pointer-events: none;
+  }
+  .room-top > *, .room-tools { pointer-events: auto; }
+  .room-top h2 { font: 560 1.63rem/1 var(--serif); letter-spacing: -.032em; padding-top: .3rem; color: inherit; }
+  .room-top h2:lang(zh) { font-size: 1.34rem; letter-spacing: .045em; }
+  .room-top .icon-button { color: inherit; width: 2.1rem; height: 2.1rem; }
+  .room-top .icon-button:hover { background: rgb(255 255 255 / .18); }
+  .room-top [data-close] { background: rgb(var(--wash-edge)/.8); width: 2.6rem; height: 2.6rem; }
+  .chart-label, .room-options { display: flex; align-items: center; }
+  .chart-label { gap: .86rem; }
+  .compass { width: 3.75rem; height: 3.75rem; transition: transform .4s var(--ease); }
+  .compass:hover { transform: scale(1.06); }
+  .compass svg { width: 100%; height: auto; }
+  .needle { transform-origin: center; }
+  .sky-option { font-size: .87rem; font-weight: 520; min-height: 2rem; }
+  .sky-option:hover { text-decoration: underline; text-underline-offset: .24em; }
+  [data-sky] :global(.icon) { display: none; }
+  [data-sky="cycle"] :global(.icon-clock), [data-sky="day"] :global(.icon-sun), [data-sky="night"] :global(.icon-moon) { display: block; }
+  .room-bottom { inset: auto 1.6rem 1.45rem; align-items: end; }
+  .room-help, .voyage-note { font-size: .86rem; padding: .5rem .22rem; font-weight: 510; }
+  .room-tools, .zoom-tools, .fishery-actions, .fishery-actions button { display: flex; align-items: center; }
+  .room-tools, .voyage-note {
+    color: var(--ink); border-radius: .58rem; background-color: var(--paper);
+    box-shadow: 0 .22rem .73rem #14333116, 0 .04rem .13rem #14333123;
+  }
+  .room-tools { gap: .42rem; margin-left: auto; padding: .28rem .45rem; }
+  .room-tools .icon-button { border-radius: .36rem; }
+  .room-tools .icon-button:disabled { opacity: .4; }
+  .zoom-tools { padding-right: .44rem; border-right: 1px solid var(--line); }
+  .fishery-actions button { font-weight: 560; font-size: .92rem; gap: .4rem; padding: 0 .83rem; min-height: 2.5rem; }
+  .fishery-actions button:not(:disabled):hover { color: var(--accent); }
+  .voyage-note { position: absolute; bottom: 3.9rem; right: 0; pointer-events: none; padding-inline: .9rem; }
+  .voyage-note:empty { display: none; }
+  @media(max-width: 890px) {
+    .room-help { display: none; }
+    .island-room { width: 100vw; height: 100dvh; border-radius: 0; }
+    .room-top { inset: max(1rem, env(safe-area-inset-top)) 1rem auto; }
+    .chart-label { gap: .65rem; }
+    .compass { width: 3.15rem; height: 3.15rem; }
+    .room-top h2 { font-size: 1.4rem; }
+    .room-top h2:lang(zh) { font-size: 1.14rem; }
+    .room-bottom { inset: auto .6rem max(1rem,env(safe-area-inset-bottom)); flex-direction: column; align-items: center; }
+    .room-tools { margin: auto; gap: .15rem; padding-inline: .22rem; max-width: 100%; flex-wrap: wrap; justify-content: center; }
+    .zoom-tools { padding-right: .1rem; }
+    .voyage-note { position: static; order: -1; }
+    .fishery-actions button { padding: 0 .63rem; font-size: .86rem; }
+  }
+  @media(pointer:coarse) {
+    .room-help { display: none; }
+    .island-caption button, .room-top .icon-button { min-height: 2.65rem; min-width: 2.65rem; }
+  }
+  @media(max-width: 780px) {
+    .island-paper { margin-bottom: 1.55rem; }
+    .island-caption { bottom: -1.55rem; font-size: .8rem; }
+  }
+  @media print { .island-caption { display: none; } }
 </style>

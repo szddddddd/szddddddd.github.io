@@ -8,8 +8,8 @@ export default defineProject({
   featured: false,
   isPublic: true,
   title: {
-    en: 'SI190C: 6-DOF Robot Arm Integration',
-    zh: 'SI190C：六自由度机械臂综合实践',
+    en: 'A Six-Axis Arm and a Linkage Gripper',
+    zh: '六自由度机械臂与连杆夹爪',
   },
   type: {
     en: 'Course Project / Robotics',
@@ -21,16 +21,12 @@ export default defineProject({
   },
   year: '2025 Summer',
   description: {
-    en:
-      'A group robotics project spanning 6-DOF arm assembly, linkage-gripper iteration, DH kinematics, calibration, ROS2/Gazebo simulation, and A* motion planning.',
-    zh:
-      '一个涵盖六自由度机械臂装配、连杆夹爪迭代、DH 运动学、标定、ROS2/Gazebo 仿真与 A* 运动规划的小组机器人课程项目。',
+    en: 'Our team assembled a six-axis arm, designed a linkage gripper, calibrated a DH model and planned motions with ROS 2 and Gazebo.',
+    zh: '小组从组装六轴机械臂和设计夹爪开始，完成 DH 建模与标定，并在 ROS 2 和 Gazebo 中规划运动轨迹。',
   },
   summary: {
-    en:
-      'A 6-DOF robot arm integration project covering end-effector design, kinematics, calibration, simulation, and obstacle-aware motion planning.',
-    zh:
-      '面向六自由度机械臂的综合实践，涵盖末端执行器设计、运动学、标定、仿真和避障运动规划。',
+    en: 'It took four gripper designs to grasp light objects. We calibrated the arm and used A* to plan a path around obstacles in Gazebo.',
+    zh: '夹爪做了四版，最后选了能抓取轻物的连杆机构。装好机械臂后，我们标定了关节和相机，在 Gazebo 里用 A* 规划避障路径。',
   },
   categories: ['coursework'],
   displayTags: [

@@ -1,80 +1,61 @@
-# Spatial Research Atlas Architecture
+# Site architecture
 
-This repository is a static bilingual Astro site with a progressively enhanced Three.js spatial layer. Semantic HTML owns content, navigation, and accessibility; WebGL remains decorative.
+The website is a static Astro application served from the root of `szddddddd.github.io`. A URL resolves to a complete document. Navigation, reading, linked PDFs and the first frame of each illustration work without JavaScript. Navigation uses ordinary anchors and optional cross-document View Transitions.
 
-## Runtime
+## Request and build paths
 
-```text
-Astro route
-  -> LocalizedPage or dynamic ProjectDetail
-  -> BaseLayout + ClientRouter
-     -> AppShell
-        -> SpatialRibbon + semantic main content
-        -> persisted SpatialUIRoot
-           -> one SpatialEngine
-              -> one WebGLRenderer and canvas
-              -> one AnimationLoop
-              -> SpatialScene + CameraRig
-              -> ResourceManager + ShaderRegistry
+| Responsibility | Implementation |
+| --- | --- |
+| Locales, navigation, legacy coursework URL | `src/config/routes.ts` |
+| Page metadata, initial preferences, fonts, skip link | `src/layouts/BaseLayout.astro` |
+| Main landmarks, masthead, footer | `src/components/layout/AppShell.astro` and `src/components/navigation/Header.astro` |
+| Page templates and domain components | `src/components/pages/`, `home/`, `projects/`, `publications/` and `ui/` |
+| Route adapters | `src/pages/` and `src/pages/zh/` |
+| Static files and source downloads | `public/` |
+| Canonical sitemap, robots and generated image previews | `astro.config.mjs` and `scripts/prepare-previews.mjs` |
+
+The masthead links to Home, Projects, Reports, Notes, Essays and About. Both `/coursework/` paths show the course project subset. Language changes preserve the current project or essay and, where relevant, the current search. Research notes have bilingual index entries and a single Chinese article URL per edition. A small redirect under `public/paper-analysis/worldmesh/` keeps older links working.
+
+A pre-paint script reads the theme, motion preference and system reduced-motion setting. The page remains usable with storage blocked. The site shares an editorial palette, font families and spacing through `src/styles/global.css`. `navigation.css` and `motion.css` control the header and shared transitions. Page-specific rules live alongside their components or in `src/styles/pages/`.
+
+## Editorial sources
+
+**Projects** load through `src/data/projects.ts` and `src/data/projects/contentRegistry.ts`. Each fact file provides the slug, order, public status, categories, source links, cover and short summary. The second file supplies parallel documents in English and Chinese. A shared section list refers to fields in the chosen document. The build checks duplicate keys, missing documents and local figures. [Project workflow](docs/adding-a-project.md)
+
+**Reports** refer to the project slug for the PDF and project URL. The report title, author order, venue and optional excerpts live in `src/data/publications.ts`. Actual PDFs remain directly accessible. The viewer groups selected pages by report and links back to the corresponding numbered PDF page.
+
+**Research notes** are compiled from local HTML fragments. Cheerio extracts headings, preserves source details, resolves local assets and builds the table of contents. KaTeX produces math markup at build time. Highlight.js formats code. Mermaid source accompanies pre-rendered SVG diagrams. Neither the diagram editor nor a client-side math renderer ships to readers. [Note workflow](docs/adding-a-note.md)
+
+**Essays** use `src/data/humanities.ts` for the index and `src/data/essays/` for Chinese text, sections and endnotes extracted from the original PDFs. Each reader page includes the original document link. The book covers are illustrations, with the title set in real text.
+
+## Rendering and interaction
+
+- `PixelTreehouse.astro` serves the original island as a transparent print. The initial miniature can rotate using 72 camera views per lighting condition. Six consecutive frames share a single sheet. This code also handles WebGL failure and context loss.
+- An intersection observer defers the WebGL check until the illustration is nearby. The renderer starts after the first paint. Three.js and the scene arrive via a dynamic import. Camera orientation and keyboard focus transfer after any active drag finishes.
+- `voxelHabitat.ts` owns the renderer, camera, gestures, visibility and scene clock. `coastalScene.ts` builds the village and coast. The fishery, harbor, tree, birds and lighthouse have separate modules. The expanded scene reuses the same canvas and renderer. Idle drawing stops outside the viewport or on a hidden tab.
+- Wheel and two-finger zoom preserve the world point under the pointer or touch midpoint within the pan limits. The compass follows the shorter arc home. A drag can interrupt the motion at any time. Reduced motion makes these changes immediate. The browser tests verify the position of a projected landmark after each gesture.
+- Cover animations are local. They use limited-duration hover, focus or touch previews. The point-cloud bear has a worker for ordering splats. MRI comparisons and mask overlays use the original report figures. The red envelope plot generates simulated amounts in whole fen. The site labels illustrative studies separately from measured results.
+- `FigureViewer.astro` enhances source links with a native dialog, keyboard navigation, zoom and panning. `src/lib/gestures.ts` only intercepts predominantly horizontal gestures on participating surfaces. Vertical scroll and pinch remain available in the article.
+- `scripts/prepare-previews.mjs` writes disposable, content-addressed WebPs to `public/previews/` and dimensions to `.astro/previews.json`. Original figures remain intact. [Artwork workflow](docs/art.md)
+
+## Checks
+
+From the repository root, run `npm test`. The static verifier checks case-sensitive targets, fragments, duplicate IDs, accessible ID references, source files, equations, alternates, sitemap entries and old report links. If `.workshop/original/pages.json` and `manifest.json` are present it additionally compares the baseline route and asset inventory. CI has no dependency on these private files.
+
+The optional browser suites run against `dist/` on a temporary loopback port. Set `TEST_SITE` to test an already running copy. `npm run test:browser` uses installed Chrome by default. It checks both the rendered and fallback scenes, touch and keyboard controls, PDF excerpts, filters, figures, diagrams, simulations, article navigation and off-screen suspension. The external shader iframe has a deterministic local response in this suite.
+
+`npm run test:layout` checks twelve widths from 320 to 1920 CSS pixels. `AXE=both` adds axe checks in light desktop and dark mobile layouts. `AXE=off` skips those scans. `WIDTHS` accepts a comma-separated list and `BROWSER_CHANNEL` selects a browser. To run the layout checks in another engine, install the matching browser for the locked Playwright version. A PowerShell example follows.
+
+```powershell
+$env:AXE = 'both'
+npm run test:layout
+npx playwright-core install firefox webkit
+$env:AXE = 'off'
+$env:BROWSER_CHANNEL = 'firefox'
+npm run test:layout
+$env:BROWSER_CHANNEL = 'webkit'
+npm run test:layout
+Remove-Item Env:BROWSER_CHANNEL, Env:AXE
 ```
 
-`SpatialUIRoot` uses `transition:persist`, so the engine remains mounted across Astro client transitions. Normal multi-page navigation remains available without JavaScript, View Transitions, or WebGL.
-
-## Ownership Boundaries
-
-- `src/config/routes.ts` owns primary routes, localized paths, labels, active-route resolution, accents, and spatial presets.
-- Astro `ClientRouter` owns URL changes, history, document fetching, DOM swaps, and fallback navigation.
-- `src/spatial/` owns the persistent visual engine. It never replaces page DOM or mutates browser history.
-- `src/i18n/en.ts` and `src/i18n/zh.ts` contain shared interface copy only.
-- `src/data/projects/facts/` contains one factual project manifest per project.
-- `src/data/projects/content/` contains one bilingual long-form project document and layout manifest per project.
-- `src/data/notes/` contains one note manifest per note.
-- `public/` contains browser-facing assets.
-- `.local-archive/` preserves editable originals, raw paper workspaces, dependencies, and generated builds locally; Git ignores the entire directory.
-
-## Project Content Pipeline
-
-Project detail pages use the same pattern as Notes:
-
-```text
-facts/<slug>.ts --------------------┐
-                                   ├─> dynamic /projects/[slug] routes
-content/<slug>.ts ------------------┘      -> ProjectDetail.astro
-                                             -> ProjectContentBlock.astro
-```
-
-`src/data/projects.ts` discovers fact modules with `import.meta.glob`, validates IDs and numbers, sorts them, and derives `projectsBySlug`. `src/data/projects/contentRegistry.ts` discovers content modules, validates bilingual metadata, rejects duplicate IDs, and verifies local `/projects/` figure paths during the Astro build.
-
-`contentSchema.ts` defines discriminated section blocks including groups, bullet panels, narratives, figures, card grids, metric cards, metric tables, galleries, highlights, math panels, links, and Shadertoy galleries. `ProjectDetail.astro` is the only project detail page renderer; adding a project does not require a new Astro component or route wrapper.
-
-Dynamic English and Chinese routes pass explicit localized paths into `BaseLayout`. This keeps canonical URLs, hreflang metadata, and the language toggle aligned while both locales share the Projects spatial preset.
-
-## Spatial Engine
-
-- `SpatialEngine` owns one renderer, canvas, scene, resource manager, input boundary, and animation loop per browser session.
-- `AnimationLoop` is the only RAF owner and pauses while the document is hidden.
-- Motion Off disables continuous rendering and redraws only on invalidation.
-- `SpatialRenderer` caps DPR at `1.5` for full quality and `1` for reduced/mobile quality.
-- `ViewportInput` owns resize, scroll, and pointer input.
-- Context loss falls back to CSS while semantic content remains usable.
-- `routeStates.ts` owns camera, palette, density, flow, noise, bloom, vignette, scene preset, and transition duration.
-- `SpatialRouteController` observes Astro lifecycle events and maps the current path to a route preset; it does not fetch pages or mutate history.
-
-## Interaction Rules
-
-- Keep one `WebGLRenderer`, one canvas, and one animation loop.
-- Do not construct vectors, colors, shader strings, textures, or materials every frame.
-- Reuse programs through `ShaderRegistry` and release resources through `ResourceManager`.
-- Keep all navigation as real anchors and all filters as progressive enhancement.
-- Keep the fixed Spatial Ribbon as a direct body child and preserve top/bottom safe areas.
-- Keep reading content on local translucent surfaces rather than covering the decorative spatial field with an opaque page background.
-
-## Verification
-
-```bash
-npm run check
-npm run build
-git diff --check
-```
-
-The build is also the content-integrity check: it discovers every project and note manifest, validates unique identifiers, and verifies required local article and figure assets.
+Run the GPU and touch simulation suite in Chrome. Inspect major pages visually as well. Automated style checks cannot tell whether a line break or an illustration is pleasing.

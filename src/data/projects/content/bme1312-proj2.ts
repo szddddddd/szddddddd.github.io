@@ -34,20 +34,20 @@ const enSource = {
       context: 'Context',
     },
     sections: {
-      overview: 'Overview',
-      method: 'Method',
-      results: 'Key Results',
-      visuals: 'Visuals',
-      contribution: 'My Contribution',
-      links: 'Links and Assets',
+      overview: 'Three nested regions',
+      method: 'From 2D to 3D',
+      results: 'Results',
+      visuals: 'Slices and error maps',
+      contribution: 'My contribution',
+      links: 'Report and slides',
       courseContext: 'Course Context',
     },
     overview:
-      'This project addresses automatic glioma subregion segmentation from co-registered multi-modal brain MRI. The goal is to predict three clinically meaningful and anatomically nested target regions: whole tumor (WT), tumor core (TC), and enhancing tumor (ET). The portfolio page presents the work as a staged modeling study from 2D slice-wise segmentation to full 3D volumetric reasoning.',
+      'On a single MRI scan, three boundaries fit inside one another. We trained models to trace the whole tumor (WT), its core (TC) and the enhancing part of the core (ET). A small error on the innermost boundary can make a large difference to the score.',
     overviewBullets: [
       'T1, T1ce, T2, and FLAIR provide complementary signals for tumor extent, core structure, and enhancement.',
-      'WT, TC, and ET form a nested multi-label hierarchy rather than mutually exclusive semantic classes.',
-      'ET is usually small and sparse, producing severe class imbalance and unstable case-level Dice.',
+      'A voxel inside the enhancing region also belongs to the core and the whole tumor.',
+      'Relatively few voxels belong to ET, so its Dice score can vary widely from one case to the next.',
       'Tumor boundaries are ambiguous, so HD95 and error maps are important alongside overlap metrics.',
     ],
     regionCards: [
@@ -56,7 +56,7 @@ const enSource = {
       { label: 'ET', value: 'Enhancing Tumor', note: 'small contrast-dependent enhancing component' },
     ],
     methodIntro:
-      'The method is organized as a progressive pipeline. Each stage keeps the same WT / TC / ET multi-label task while increasing the amount of through-plane spatial evidence available to the model.',
+      'Which boundaries become clearer when a model sees adjacent slices? We kept the four input contrasts and three targets fixed, then gradually increased the depth of the input.',
     methodCards: [
       {
         title: 'Data preprocessing',
@@ -106,19 +106,11 @@ const enSource = {
       ['HBA-VAN', '3D', '0.9403', '0.9144', '0.8954', '0.9167', '2.8165'],
     ],
     resultHighlights: [
-      'Mean Dice improves from 0.8962 for the 2D U-Net baseline to 0.9167 for HBA-VAN.',
-      'Mean HD95 decreases from 6.6879 to 2.8165, indicating substantially better boundary localization.',
-      'ET Dice improves from 0.8544 in Task2 U-Net to 0.8954 in HBA-VAN.',
-      'The 2.5D model confirms the value of local inter-slice context, while full 3D modeling provides the best overall result.',
-    ],
-    metricCards: [
-      { label: 'Mean Dice', value: '0.8962 → 0.9167', note: '2D U-Net to HBA-VAN' },
-      { label: 'HD95', value: '6.6879 → 2.8165', note: 'lower boundary error' },
-      { label: 'ET Dice', value: '0.8544 → 0.8954', note: 'small enhancing tumor gain' },
-      { label: 'Spatial model', value: '2D → 2.5D → 3D', note: 'progressive context' },
+      'The enhancing region saw the largest gain in Dice, up 0.0410 from the 2D model. Across all regions, HBA-VAN also had the lowest boundary error (HD95).',
+      'The tumor core was an exception. Stacking nearby slices gave a Dice score of 0.9224, higher than the 0.9144 obtained from the full volume.',
     ],
     galleryIntro:
-      'The figures below are cropped and web-optimized from the report and presentation materials, focusing on the actual diagrams and qualitative results rather than full-page screenshots.',
+      'These figures show how the model combines MRI modalities, where its predictions differ from the annotations, and what changes in the ablation study.',
     gallery: [
       {
         src: '/projects/bme1312-proj2/multimodal-mri-segmentation.png',
@@ -150,12 +142,12 @@ const enSource = {
       'Contributed to the final project report and presentation material organization.',
       'Participated in result interpretation and qualitative analysis.',
       'Helped summarize the model design, experimental findings, and medical-imaging motivation.',
-      'Integrated the project into a reproducible academic portfolio format.',
+
     ],
     linksIntro:
-      'The original report and presentation slides are provided as static portfolio assets. No code link is shown because no public repository was provided for this project.',
+      'The report describes the network and experiments in detail. The slides give a shorter visual walkthrough.',
     courseContext:
-      'This was a team course project for BME1312 Artificial Intelligence in Medical Imaging. The webpage summarizes the technical work without displaying teammate student IDs, email addresses, or other unnecessary personal identifiers.',
+      'BME1312 · Artificial Intelligence in Medical Imaging · Team project',
   } as const;
 const zhSource = {
     metaTitle: 'HBA-VAN 脑胶质瘤 MRI 分割课程项目 — 宋梓冬',
@@ -166,8 +158,8 @@ const zhSource = {
       title:
         'HBA-VAN: Hierarchical Boundary-Aware Volumetric Attention Network for Multi-Modal Glioma Subregion Segmentation',
       subtitle:
-        '面向多模态 BraTS 脑胶质瘤子区域分割的边界感知 3D attention network。',
-      affiliation: 'BME1312 Artificial Intelligence in Medical Imaging · 课程项目 · 上海科技大学 · 2026',
+        '使用分层的边界感知三维注意力网络，在多模态 BraTS 脑部 MRI 上分割胶质瘤的子区域。',
+      affiliation: 'BME1312 人工智能在医学影像中的应用 · 上海科技大学 · 2026',
     },
     metadata: [
       'BME1312',
@@ -191,71 +183,71 @@ const zhSource = {
       context: '背景',
     },
     sections: {
-      overview: '项目概述',
-      method: '方法设计',
+      overview: '三个嵌套的区域',
+      method: '从单张切片到三维影像',
       results: '核心结果',
-      visuals: '视觉材料',
+      visuals: '切片与误差图',
       contribution: '我的参与',
-      links: '链接与资源',
+      links: '报告与演示文稿',
       courseContext: '课程背景',
     },
     overview:
-      '本项目面向配准后的多模态脑 MRI，研究自动化脑胶质瘤子区域分割。目标是预测三个具有临床含义且存在嵌套关系的区域：WT（Whole Tumor）、TC（Tumor Core）和 ET（Enhancing Tumor）。网页将其整理为一个从 2D slice-wise segmentation 逐步推进到完整 3D volumetric reasoning 的作品集项目。',
+      '在同一组脑部 MRI 里，肿瘤可以按范围从大到小分成三个嵌套的区域。我们希望模型同时找到整个肿瘤（WT）、肿瘤核心（TC）和增强肿瘤（ET），尤其要看清最小那一层的边界。',
     overviewBullets: [
       'T1、T1ce、T2 和 FLAIR 为肿瘤范围、核心结构和增强区域提供互补信息。',
-      'WT、TC 和 ET 是嵌套的 multi-label hierarchy，而不是互斥的语义类别。',
-      'ET 通常很小且稀疏，带来严重类别不平衡和不稳定的 case-level Dice。',
-      '肿瘤边界较模糊，因此 HD95 和 error map 与 overlap metric 同样重要。',
+      '增强区属于核心区，核心区又属于整个肿瘤。一个体素可以同时属于多个区域。',
+      '增强区通常很小，错分少量体素就会明显改变单个病例的 Dice 得分。',
+      '边界往往很模糊。除了比较预测与标注的重叠程度，我们还检查轮廓距离 HD95 和误差图。',
     ],
     regionCards: [
-      { label: 'WT', value: 'Whole Tumor', note: '覆盖更广的异常肿瘤范围' },
-      { label: 'TC', value: 'Tumor Core', note: '更紧凑且边界敏感的核心区域' },
-      { label: 'ET', value: 'Enhancing Tumor', note: '较小且依赖增强模态的增强肿瘤区域' },
+      { label: 'WT', value: '整个肿瘤', note: '外层范围，包含肿瘤核心' },
+      { label: 'TC', value: '肿瘤核心', note: '位于整个肿瘤内部，包含增强区' },
+      { label: 'ET', value: '增强肿瘤', note: '核心内部的增强部分' },
     ],
     methodIntro:
-      '方法按照渐进式 pipeline 组织。各阶段保持 WT / TC / ET multi-label segmentation 任务不变，同时逐步增加模型可以利用的 through-plane spatial evidence。',
+      '把同一张切片放到相邻切片中看，哪些轮廓会变得更清楚？为了比较不同深度信息的作用，我们固定输入模态和三个分割目标，逐步增加模型能看到的切片范围。',
     methodCards: [
       {
-        title: 'Data preprocessing',
+        title: '准备四种模态',
         items: [
-          '读取每个病例的配准 NIfTI volumes。',
+          '读取每个病例已配准的 NIfTI 体数据。',
           '将 T1、T1ce、T2 和 FLAIR 堆叠为四通道 MRI 输入。',
-          '裁剪 nonzero brain foreground，减少冗余黑色背景。',
-          '在 brain voxels 内对每个模态进行 z-score normalization。',
-          '根据 BraTS-style labels 构造 WT / TC / ET multi-label masks。',
-          '采用 patient-level train / validation / test split，避免 slice leakage。',
+          '裁去脑部以外大块的黑色背景。',
+          '只在脑部体素内对各模态做标准化，使其均值为零、标准差为一。',
+          '将 BraTS 标注转换成 WT、TC 和 ET 三组掩码。',
+          '按患者划分训练、验证和测试集，避免同一人的切片出现在不同集合中。',
         ],
       },
       {
-        title: 'Task2 baseline',
+        title: '单张切片的基线',
         items: [
-          '训练 2D U-Net 进行 slice-wise segmentation。',
-          '输入为单个 axial slice 上的四模态 MRI。',
-          '输出 WT、TC 和 ET 三个独立 sigmoid masks。',
-          '将 2D 模型作为强 baseline，而不是弱化的参考实现。',
+          '用二维 U-Net 逐张处理切片。',
+          '每张轴位切片都含有四种 MRI 对比度。',
+          '通过三个独立的 sigmoid 输出分别预测 WT、TC 和 ET。',
+          '保留完整的二维模型作为后续比较的基准。',
         ],
       },
       {
-        title: 'Task3 progression',
+        title: '加入相邻切片',
         items: [
-          '引入 2.5D U-Net variants，将相邻 axial slices 作为局部上下文。',
-          '评估 neighboring slices 对 TC 和 ET 边界判别的帮助。',
-          '进一步从浅层 depth context 推进到完整 3D volumetric feature learning。',
+          '在 2.5D U-Net 中，把相邻的轴位切片作为额外输入。',
+          '比较增加相邻切片前后，核心区和增强区的边界怎样变化。',
+          '再把局部切片堆叠扩展到完整的三维特征学习。',
         ],
       },
       {
-        title: 'Final model: HBA-VAN',
+        title: '三维模型 HBA-VAN',
         items: [
-          '使用 3D residual encoder-decoder 进行体数据推理。',
-          '结合 attention-gated skip fusion、deep supervision 与 boundary-aware auxiliary learning。',
-          '为最小的 ET 子区域加入 ET-specific refinement branch。',
-          '通过 ET ⊂ TC ⊂ WT 的 hierarchy regularization 约束预测。',
-          '使用 sliding-window inference 重建 full-volume predictions。',
+          '用带有残差连接的三维编码器和解码器处理体数据。',
+          '在跳跃连接中引入注意力门，结合深度监督和边界辅助任务。',
+          '为最小的增强区单独设置细化分支。',
+          '用层级正则项约束 ET ⊂ TC ⊂ WT 的包含关系。',
+          '以滑动窗口逐块预测，再拼回完整的分割体。',
         ],
       },
     ],
     resultsIntro:
-      '最终 3D HBA-VAN 同时提升了区域 overlap 与边界敏感指标。相比 2D U-Net baseline，mean Dice 从 0.8962 提升到 0.9167，mean HD95 从 6.6879 降低到 2.8165。',
+      '三维模型在平均 Dice 和 HD95 上表现最好。分区域看，核心区的最高 Dice 却出现在 2.5D 模型上。完整的三维信息对增强区帮助尤其明显。',
     resultColumns: ['Method', 'Spatial Modeling', 'WT', 'TC', 'ET', 'Mean Dice', 'HD95'],
     resultRows: [
       ['Task2 U-Net', '2D', '0.9253', '0.9090', '0.8544', '0.8962', '6.6879'],
@@ -263,56 +255,48 @@ const zhSource = {
       ['HBA-VAN', '3D', '0.9403', '0.9144', '0.8954', '0.9167', '2.8165'],
     ],
     resultHighlights: [
-      'Mean Dice 从 2D U-Net baseline 的 0.8962 提升到 HBA-VAN 的 0.9167。',
-      'Mean HD95 从 6.6879 降低到 2.8165，说明边界定位质量显著改善。',
-      'ET Dice 从 Task2 U-Net 的 0.8544 提升到 HBA-VAN 的 0.8954。',
-      '2.5D 模型验证了局部 inter-slice context 的价值，而完整 3D 建模取得最佳整体结果。',
-    ],
-    metricCards: [
-      { label: 'Mean Dice', value: '0.8962 → 0.9167', note: '2D U-Net 到 HBA-VAN' },
-      { label: 'HD95', value: '6.6879 → 2.8165', note: '边界误差降低' },
-      { label: 'ET Dice', value: '0.8544 → 0.8954', note: '小增强肿瘤区域提升' },
-      { label: 'Spatial model', value: '2D → 2.5D → 3D', note: '逐步增强空间上下文' },
+      '增强区的 Dice 比二维模型高出 0.0410，在三个区域中增幅最大。整体来看，HBA-VAN 的边界误差（HD95）也最小。',
+      '肿瘤核心是个例外。只看相邻几张切片，2.5D 模型的 Dice 达到 0.9224，高于使用整组三维影像的 HBA-VAN（0.9144）。',
     ],
     galleryIntro:
-      '下方图片从报告和展示材料中裁剪并优化为网页素材，重点保留图表和定性结果本身，而不是直接展示完整页面截图。',
+      '下图展示不同模态如何输入网络、分割结果与标注的差异，以及消融实验中的误差变化。',
     gallery: [
       {
         src: '/projects/bme1312-proj2/multimodal-mri-segmentation.png',
-        alt: '包含 T1、T1ce、T2、FLAIR 以及 WT、TC、ET 肿瘤 mask 的多模态 MRI 可视化。',
-        caption: '多模态 MRI 可视化与嵌套 WT / TC / ET 目标 mask。',
+        alt: '同一位置的 T1、T1ce、T2、FLAIR 图像及三组肿瘤掩码。',
+        caption: '四种模态的 MRI 输入与三个相互嵌套的分割目标。',
       },
       {
         src: '/projects/bme1312-proj2/task2-unet-baseline.png',
-        alt: 'Task2 2D U-Net slice-wise segmentation 流程，输出 WT、TC 和 ET sigmoid masks。',
-        caption: 'Task2 baseline：四通道 axial slice 输入的 2D U-Net 分割流程。',
+        alt: '逐张处理轴位切片的二维 U-Net 结构，输出 WT、TC 和 ET 的预测掩码。',
+        caption: '二维基线模型如何把四通道切片转换为三个区域的预测。',
       },
       {
         src: '/projects/bme1312-proj2/hba-van-architecture.png',
-        alt: 'HBA-VAN 架构图，包含 3D residual encoder-decoder、attention gates、boundary head、ET refinement、hierarchy regularization 和 sliding-window reconstruction。',
-        caption: 'HBA-VAN 架构：volumetric attention、boundary learning、ET refinement 与 hierarchy regularization。',
+        alt: 'HBA-VAN 的三维残差编码器与解码器、注意力门、边界分支及增强区细化模块。',
+        caption: 'HBA-VAN 如何结合体注意力、边界监督、增强区细化和层级约束。',
       },
       {
         src: '/projects/bme1312-proj2/cross-method-comparison.png',
-        alt: 'Task2 2D U-Net、2.5D U-Net 和 HBA-VAN 的定性比较，包含 prediction 和 error maps。',
-        caption: '从 2D 到 2.5D 再到 3D segmentation 的跨方法定性对比。',
+        alt: '二维 U-Net、2.5D U-Net 和 HBA-VAN 的分割图与误差图。',
+        caption: '三种方法在同一病例上的预测结果。',
       },
       {
         src: '/projects/bme1312-proj2/ablation-error-map.png',
-        alt: '展示 3D attention boundary model、HBA-VAN 及其空间 error maps 的 ablation comparison。',
-        caption: 'ET refinement 与 boundary-aware prediction 的 ablation / error-map 可视化。',
+        alt: '比较三维注意力边界模型和 HBA-VAN 的预测及空间误差分布。',
+        caption: '消融实验中，增强区细化和边界预测对误差分布的影响。',
       },
     ],
     contributionBullets: [
-      'Contributed to the final project report and presentation material organization.',
-      'Participated in result interpretation and qualitative analysis.',
-      'Helped summarize the model design, experimental findings, and medical-imaging motivation.',
-      'Integrated the project into a reproducible academic portfolio format.',
+      '参与撰写课程报告，整理答辩材料。',
+      '参与解释实验结果并分析分割图像。',
+      '整理医学影像背景、模型设计和实验结论。',
+
     ],
     linksIntro:
-      '原始项目报告和展示 slides 作为静态 portfolio assets 提供。由于没有提供公开代码仓库，网页中不添加不存在的代码链接。',
+      '课程报告详述模型结构与实验，演示文稿以图示呈现主要结果。',
     courseContext:
-      '该项目是 BME1312 Artificial Intelligence in Medical Imaging 的团队课程项目。网页仅总结技术内容，不展示队友学号、邮箱或其他不必要的个人标识信息。',
+      'BME1312 · 人工智能在医学影像中的应用 · 团队项目',
   } as const;
 
 export default defineProjectContent({
@@ -324,7 +308,6 @@ export default defineProjectContent({
     en: {
       ...enSource,
 
-
       details: [
     { label: enSource.labels.course, value: 'BME1312' }, { label: enSource.labels.type, value: 'Course Project / Medical Image Segmentation' },
     { label: enSource.labels.task, value: 'BraTS-style multi-modal glioma subregion segmentation' },
@@ -334,7 +317,6 @@ export default defineProjectContent({
     zh: {
       ...zhSource,
 
-
       details: [
     { label: zhSource.labels.course, value: 'BME1312' }, { label: zhSource.labels.type, value: '课程项目 / 医学影像分割' },
     { label: zhSource.labels.task, value: 'BraTS 风格多模态脑胶质瘤子区域分割' },
@@ -343,9 +325,12 @@ export default defineProjectContent({
     },
   },
   sections: [
-    { id: 'overview', eyebrow: 'BME1312', title: 'sections.overview', intro: 'overview', blocks: [{ type: 'group', className: 'detail-two-column', blocks: [{ type: 'bullet-panel', items: 'overviewBullets', label: 'labels.summary' }, { type: 'metric-cards', items: 'regionCards', className: 'metric-cards-three region-card-grid', ariaLabel: 'labels.targetRegions' }] }] },
-    { id: 'method', title: 'sections.method', intro: 'methodIntro', blocks: [{ type: 'card-grid', items: 'methodCards', label: 'labels.pipeline', className: 'method-grid bme1312-proj2-method-grid' }] },
-    { id: 'key-results', title: 'sections.results', intro: 'resultsIntro', blocks: [{ type: 'metric-table', columns: 'resultColumns', rows: 'resultRows', className: 'metric-row-6', ariaLabel: 'HBA-VAN glioma segmentation quantitative comparison' }, { type: 'metric-cards', items: 'metricCards', ariaLabel: 'labels.result' }, { type: 'highlight', items: 'resultHighlights', label: 'labels.result' }] },
+    { id: 'overview', eyebrow: 'BME1312', title: 'sections.overview', intro: 'overview', blocks: [
+      { type: 'mask-study', regions:'regionCards', image:'gallery.0.src' },
+      { type: 'bullet-panel', items: 'overviewBullets' },
+    ] },
+    { id: 'method', title: 'sections.method', intro: 'methodIntro', blocks: [{ type: 'card-grid', items: 'methodCards', className: 'method-grid bme1312-proj2-method-grid' }] },
+    { id: 'key-results', title: 'sections.results', intro: 'resultsIntro', blocks: [{ type: 'metric-table', columns: 'resultColumns', rows: 'resultRows', className: 'metric-row-6', ariaLabel: 'HBA-VAN glioma segmentation quantitative comparison' }, { type: 'highlight', items: 'resultHighlights' }] },
     { id: 'visuals', title: 'sections.visuals', intro: 'galleryIntro', blocks: [{ type: 'gallery', items: 'gallery', className: 'bme1312-proj2-gallery' }] },
     { id: 'contribution', title: 'sections.contribution', blocks: [{ type: 'bullet-panel', items: 'contributionBullets' }] },
     { id: 'links', title: 'sections.links', intro: 'linksIntro', blocks: [{ type: 'links', text: 'courseContext', links: ['report', 'slides'] }] },

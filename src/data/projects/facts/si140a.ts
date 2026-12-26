@@ -8,32 +8,26 @@ export default defineProject({
   featured: false,
   isPublic: true,
   title: {
-    en: 'Reverse Engineering WeChat Red Envelope',
-    zh: '微信红包机制逆向工程',
+    en: 'How Does WeChat Split a Red Envelope?',
+    zh: '一个微信红包是怎么分的？',
   },
   type: {
     en: 'Course Project / Probability Modeling / Statistical Testing',
     zh: '课程项目 / 概率建模 / 统计检验',
   },
-  course: 'SI140A Probability Theory',
+  course: { en: 'SI140A · Probability Theory', zh: 'SI140A 概率论' },
   year: 'January 2026',
   description: {
-    en:
-      'Probabilistic modeling and statistical testing of WeChat Red Envelope allocation mechanisms under controlled experimental data.',
-    zh:
-      '基于受控实验数据，对微信红包金额分配机制进行概率建模、蒙特卡洛仿真与统计检验。',
+    en: 'We used Monte Carlo simulations and goodness-of-fit tests to compare two proposed mechanisms with observed WeChat gifts.',
+    zh: '我们在相同的实验条件下收集红包分配记录，用蒙特卡洛模拟和拟合优度检验比较两种候选机制。',
   },
   summary: {
-    en:
-      'Probabilistic modeling and statistical testing of WeChat Red Envelope allocation mechanisms under controlled experimental data.',
-    zh:
-      '基于受控实验数据，对微信红包金额分配机制进行概率建模、蒙特卡洛仿真与统计检验。',
+    en: 'Does it matter who opens a group gift first? We collected 2,250 observations and tested two ways of splitting the same sum of money.',
+    zh: '同一只红包，先抢和后抢拿到的金额有什么不同？我们记录了 2,250 次分配，用两种概率模型模拟发红包，再与实际分布比较。',
   },
   role: {
-    en:
-      'Mathematical derivation, experiment organization, partial implementation, simulation verification',
-    zh:
-      '数学推导、实验组织、部分实现、仿真验证',
+    en: 'I worked on the derivations, organized the experiments and helped implement and check the simulations.',
+    zh: '我负责数学推导、组织实验，并参与编写代码和验证仿真结果。',
   },
   categories: ['coursework'],
   displayTags: [

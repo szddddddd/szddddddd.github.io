@@ -1,3 +1,6 @@
+// Shanghai regional committee, final results announced 22 August 2026.
+export const tiCupAwardUrl = 'https://nuedc-sh.sjtu.edu.cn/storage/seiee/project/nuedc/article/2026/08/ce2354245d98aeee08168ecff672fba0.pdf#page=6';
+
 export const profile = {
   nameZh: '宋梓冬',
   nameEn: 'Song Zidong',
@@ -35,8 +38,8 @@ export const profile = {
     {
       year: '2026',
       title: {
-        en: 'National Third Prize',
-        zh: '全国三等奖',
+        en: 'National Third Prize, Team Competition',
+        zh: '全国团体赛三等奖',
       },
       competition: {
         en: 'NSCSCC 2026 CPU Design Competition (Loongson Cup)',
@@ -50,11 +53,27 @@ export const profile = {
         en: 'Team GeekPie_2 · Zhang Haotian · Jiang Yunze · Ning Zidong · Song Zidong',
         zh: 'GeekPie_2 · 张皓天 · 蒋韫泽 · 宁梓栋 · 宋梓冬',
       },
-      source: 'https://www.nscscc.com/?p=943',
+      source: 'https://sist.shanghaitech.edu.cn/2026/1010/c2858a1127936/page.htm',
+      sourceLabel: { en: 'School announcement', zh: '学院报道' },
+    },
+    {
+      year: '2026',
+      title: { en: 'Third Prize, Shanghai', zh: '上海市三等奖' },
+      competition: {
+        en: 'TI Cup Shanghai Collegiate Electronic Design Competition',
+        zh: 'TI 杯上海市大学生电子设计竞赛',
+      },
+      institution: { en: 'ShanghaiTech University', zh: '上海科技大学' },
+      team: {
+        en: 'Problem H · Song Zidong · Ning Zidong · Shao Zhengran',
+        zh: 'H 题 · 宋梓冬 · 宁梓栋 · 邵钲然',
+      },
+      source: tiCupAwardUrl,
+      sourceLabel: { en: 'Final results (PDF)', zh: '正式获奖名单 PDF' },
     },
   ],
   cv: {
-    label: 'Coming soon',
-    url: '',
+    en: '/profile/cv-en.pdf',
+    zh: '/profile/cv-zh.pdf',
   },
 };

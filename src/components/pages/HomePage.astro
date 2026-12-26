@@ -1,119 +1,70 @@
 ---
 import type { Lang } from '../../i18n';
-import { primaryRoutes } from '../../i18n';
-import type { RouteDefinition } from '../../config/routes';
+import { getPath } from '../../i18n';
 import { profile } from '../../data/profile';
+import { site } from '../../config/site';
+import { selected } from '../../data/selection';
+import { noteEntries } from '../../data/notes';
+import EssayShelf from '../home/EssayShelf.astro';
 import PixelTreehouse from '../home/PixelTreehouse.astro';
+import ProjectPreview from '../home/ProjectPreview.astro';
+import ContactLinks from '../ui/ContactLinks.astro';
+import Name from '../ui/Name.astro';
+import SectionCap from '../ui/SectionCap.astro';
+import '../../styles/pages/home.css';
 
-interface Props {
-  lang: Lang;
-}
-
-const { lang } = Astro.props as Props;
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
 const display = profile.display[lang];
-const nodes = (primaryRoutes as readonly RouteDefinition[]).filter((route) => route.id !== 'home');
-const interests = lang === 'zh'
-  ? '三维视觉 / 三维重建 / 神经渲染 / 高斯泼溅 / 生成式世界模型'
-  : '3D Vision / 3D Reconstruction / Neural Rendering / Gaussian Splatting / Generative World Models';
-const statement = lang === 'zh'
-  ? '我关注机器如何感知、重建并生成三维世界。'
-  : 'I explore how machines perceive, reconstruct, and imagine three-dimensional worlds.';
+const notes = noteEntries.slice(0, 4);
 ---
-
-<section class="atlas-home" aria-labelledby="home-title">
-  <div class="atlas-home__intro">
-    <p class="atlas-home__eyebrow" transition:name="page-index">00 / {lang === 'zh' ? '空间研究图谱' : 'SPATIAL RESEARCH ATLAS'}</p>
-    <h1 id="home-title" transition:name="page-main-title">{display.name}</h1>
-    <p class="atlas-home__statement">{statement}</p>
-    <p class="atlas-home__identity">{display.role} / {display.university} / {profile.lab} / {display.major}</p>
-    <p class="atlas-home__interests">{interests}</p>
+<section class="home-intro" aria-labelledby="name" id="home-title">
+  <div class="bio">
+    <Name lang={lang} />
+    <div class="bio-copy">
+      {zh ? (
+        <>
+          <p>我是<a class="prose-link" href={site.school[lang]}>{display.university}</a><span>计算机科学</span><span>专业的本科生，</span><span>在 <a class="prose-link" href={getPath(lang, 'about')} title="关于我与 VRVC Lab">{profile.lab}</a></span> 学习<span>三维视觉。</span></p>
+          <p>我想知道机器如何从照片里还原<span>一个场景，</span>又如何想象<span>镜头外的世界。</span>我关注<span>神经渲染</span>、<span>高斯泼溅</span>和<span>生成式世界模型。</span></p>
+        </>
+      ) : (
+        <>
+          <p>I’m a computer science undergraduate at <a class="prose-link" href={site.school[lang]}>{display.university}</a> and a member of <a class="prose-link" href={getPath(lang, 'about')}>{profile.lab}</a>.</p>
+          <p>I study how machines reconstruct 3D scenes from images and imagine what lies beyond the frame. I’m interested in neural rendering, Gaussian splatting, and generative world models.</p>
+        </>
+      )}
+    </div>
+    <ContactLinks lang={lang} />
   </div>
-
-  <div class="atlas-home__scene">
+  <div class="home-art">
     <PixelTreehouse lang={lang} />
   </div>
-
-  <nav class="atlas-home__entries" aria-label={lang === 'zh' ? '研究索引' : 'Research index'}>
-    {nodes.map((route) => (
-      <a
-        class:list={['atlas-home__entry', `atlas-home__entry--${route.id}`]}
-        href={route.path[lang]}
-        data-spatial-preview={route.id}
-        data-home-route={route.id}
-        style={`--node-accent:${route.accent};`}
-        transition:name={`home-node-${route.id}`}
-      >
-        <span class="atlas-home__entry-visual" aria-hidden="true">
-          {
-            route.id === 'about' && (
-              <span class="atlas-home__identity-object">
-                <i></i><i></i><i></i><b></b><b></b><b></b>
-              </span>
-            )
-          }
-          {
-            route.id === 'projects' && (
-              <span class="atlas-home__project-object"><i></i><b></b></span>
-            )
-          }
-          {
-            route.id === 'publications' && (
-              <span class="atlas-home__archive-object">
-                <i></i><i></i><i></i><b></b><b></b><b></b>
-              </span>
-            )
-          }
-          {
-            route.id === 'notes' && (
-              <span class="atlas-home__network-object">
-                <i></i><i></i><i></i><i></i><b></b><b></b><b></b>
-              </span>
-            )
-          }
-          {
-            route.id === 'humanities' && (
-              <span class="atlas-home__humanities-object"><i></i><i></i><i></i><b></b></span>
-            )
-          }
-        </span>
-        <span class="atlas-home__entry-copy">
-          <span class="atlas-home__node-index">{route.index}</span>
-          <span class="atlas-home__node-title">{route.label[lang]}</span>
-          <span class="atlas-home__node-description">{route.description[lang]}</span>
-        </span>
-      </a>
-    ))}
-  </nav>
 </section>
 
-<script>
-  const bindHomeRouteLocks = () => {
-    document.querySelectorAll<HTMLElement>('[data-home-route]').forEach((entry) => {
-      if (entry.dataset.homeRouteBound === 'true') return;
-      entry.dataset.homeRouteBound = 'true';
+<section class="home-selected" aria-labelledby="selected-heading">
+  <SectionCap id="selected-heading" title={zh ? '精选项目' : 'Selected projects'} href={getPath(lang, 'projects')} action={zh ? '全部项目' : 'All projects'} />
+  <div class="preview-grid">
+    {selected.map(project => <ProjectPreview project={project} lang={lang} />)}
+  </div>
+</section>
 
-      const lockRoute = () => {
-        const route = entry.dataset.homeRoute;
-        if (!route) return;
-        entry.dataset.routeLocked = 'true';
-        document.documentElement.dataset.spatialNavLock = route;
-        document.dispatchEvent(new CustomEvent('spatial:nav-preview', { detail: { route } }));
-      };
-
-      entry.addEventListener('pointerdown', lockRoute);
-      entry.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') lockRoute();
-      });
-    });
-  };
-
-  const clearHomeRouteLock = () => {
-    delete document.documentElement.dataset.spatialNavLock;
-  };
-
-  document.addEventListener('astro:page-load', () => {
-    bindHomeRouteLocks();
-    clearHomeRouteLock();
-  });
-  bindHomeRouteLocks();
-</script>
+<div class="home-writing">
+  <section aria-labelledby="notes-heading">
+    <SectionCap id="notes-heading" title={zh ? '研究笔记' : 'Research notes'} href={getPath(lang, 'notes')} action={zh ? '全部笔记' : 'All notes'} />
+    <ul class="writing-list">
+      {notes.map(note => (
+        <li>
+          <a href={note.versions?.[0].href ?? note.href} hreflang="zh-CN" title={zh ? undefined : "Chinese reading note"}>
+            <time datetime={note.publishedAt}>{note.publishedAt.replaceAll('-', '.')}</time>
+            <span>{note.title[lang]}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section aria-labelledby="essays-heading">
+    <SectionCap id="essays-heading" title={zh ? '人文随笔' : 'Essays'} href={getPath(lang, 'humanities')} />
+    <EssayShelf lang={lang}/>
+  </section>
+</div>

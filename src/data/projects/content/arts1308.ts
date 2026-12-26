@@ -26,25 +26,22 @@ const enSource = {
       works: 'Works',
       stats: 'Views / Likes',
       openShader: 'Open on Shadertoy',
-      profile: 'View Shadertoy Profile',
+      profile: 'szd on Shadertoy',
       embed: 'Optional interactive embed',
-      loadEmbed: 'Load paused Shadertoy embed',
+      loadEmbed: 'View artwork',
       shaderId: 'Shader ID',
     },
     sections: {
       overview: 'Overview',
-      gallery: 'Visual Gallery',
+      gallery: 'The collection',
     },
     overview:
-      'This project collects my shader artworks created in the ARTS1308 Pixel Shading Art course. Instead of relying on traditional image assets, the works are generated through code, mathematical functions, color operations, procedural patterns, and time-dependent transformations in GLSL.',
+      'A fragment shader chooses a color for each point on the screen. Let that color depend on time, and the picture moves.',
     overviewBullets: [
-      'Course project and creative coding portfolio, not a commercial project.',
       'All works are fragment-shader experiments published under the Shadertoy account szd.',
-      'The gallery uses real Shadertoy thumbnails from the original shader pages.',
-      'Interactive embeds are optional and are loaded only after opening an individual work.',
     ],
     galleryIntro:
-      'Selected works from the Shadertoy profile sorted by popularity. Each card keeps the original Shadertoy title, shader link, thumbnail, and visible view / like counts.',
+      'Select a picture to browse the stills and play an animation. Each title links to its GLSL source on Shadertoy.',
   } as const;
 const zhSource = {
     metaTitle: 'ARTS1308 像素着色艺术：Shadertoy 作品集 — 宋梓冬',
@@ -71,25 +68,22 @@ const zhSource = {
       works: '作品数量',
       stats: '浏览 / 喜欢',
       openShader: '在 Shadertoy 打开',
-      profile: '查看 Shadertoy 主页',
+      profile: 'Shadertoy · szd',
       embed: '可选交互嵌入',
-      loadEmbed: '加载暂停状态的 Shadertoy 嵌入',
+      loadEmbed: '查看作品',
       shaderId: 'Shader ID',
     },
     sections: {
       overview: '项目概述',
-      gallery: '作品展示',
+      gallery: '画廊',
     },
     overview:
-      '该项目整理了我在 ARTS1308 像素着色艺术课程中完成的 shader art 作品。这些作品并不依赖传统图像素材，而是通过 GLSL 中的数学函数、色彩运算、程序化图案和随时间变化的变换生成视觉效果。',
+      '片元着色器为屏幕上的每个点计算颜色。让时间也参与计算，画面就动了起来。',
     overviewBullets: [
-      '该页面展示课程作品集与创意编程练习，不将其表述为商业项目。',
       '所有作品均发布在 Shadertoy 账号 szd 下。',
-      '作品展示区使用来自原始 Shadertoy 页面中的真实缩略图。',
-      '交互式嵌入为可选内容，只有展开单个作品时才会加载。',
     ],
     galleryIntro:
-      '以下作品来自按热度排序的 Shadertoy 主页。每个作品保留原始 Shadertoy 标题、链接、缩略图和页面可见的浏览 / 喜欢数量。',
+      '点画面可以翻看静帧和播放动画，点画名可以读到那幅画的 GLSL 源码。',
   } as const;
 
 const profileUrl = 'https://www.shadertoy.com/user/szd/sort=popular&from=0&num=8';
@@ -100,7 +94,7 @@ export default defineProjectContent({
   heroFigureClass: 'arts-hero-figure',
   heroImageClass: 'arts-hero-cover',
   heroCaption: 'heroCaption',
-  heroActions: [{ type: 'external', href: profileUrl, label: 'labels.profile' }, { type: 'anchor', href: '#visual-gallery', label: 'sections.gallery' }],
+  heroActions: [{ type: 'external', href: profileUrl, label: 'labels.profile' }],
   documents: {
     en: {
       ...enSource,
@@ -122,7 +116,6 @@ export default defineProjectContent({
     },
   },
   sections: [
-    { title: 'sections.overview', eyebrow: 'ARTS1308', intro: 'overview', blocks: [{ type: 'group', className: 'detail-two-column', blocks: [{ type: 'bullet-panel', items: 'overviewBullets', label: 'worksLabel' }, { type: 'figure', src: '/projects/arts1308/shader-06.jpg', alt: 'heroCaption', caption: 'heroCaption', className: 'compact-figure arts-preview-figure' }] }] },
-    { id: 'visual-gallery', title: 'sections.gallery', intro: 'galleryIntro', blocks: [{ type: 'shadertoy-gallery', labels: 'labels' }] },
+    { id: 'visual-gallery', title: 'sections.gallery', intro: 'galleryIntro', blocks: [{ type: 'shadertoy-gallery' }] },
   ],
 });

@@ -1,57 +1,26 @@
 ---
 import type { ShadertoyWork } from '../../data/shadertoy';
-
+import type { Lang } from '../../i18n';
 interface Props {
   work: ShadertoyWork;
   index: number;
-  labels: {
-    stats: string;
-    openShader: string;
-    loadEmbed: string;
-    shaderId: string;
-  };
+  lang: Lang;
+  hero?: boolean;
 }
-
-const { work, index, labels } = Astro.props as Props;
-const stats = work.views !== null && work.likes !== null ? `${work.views} / ${work.likes}` : 'Unknown';
+const { work, index, lang, hero = false } = Astro.props;
+const zh = lang === 'zh';
+const source = zh ? '在 Shadertoy 阅读源码' : 'Source on Shadertoy';
+const view = zh ? '查看作品' : 'View artwork';
+const stats = work.views !== null && work.likes !== null ? work.views + ' / ' + work.likes : '—';
 ---
-
-<article class="shader-work-card reveal-card">
-  <a class="shader-work-thumb" href={work.shaderUrl} target="_blank" rel="noreferrer" data-astro-reload aria-label={`${labels.openShader}: ${work.title}`}>
-    <img src={work.thumbnail} alt={`${work.title} Shadertoy thumbnail`} loading="lazy" decoding="async" />
+<figure class:list={['shader-work-card', hero && 'opening-print']} id={'shader-' + work.shaderId}>
+  <a class="shader-work-thumb" href={work.shaderUrl} target="_blank" rel="noreferrer"
+    data-shader-embed={work.embedUrl} data-shader-title={work.title} data-position={index}
+    data-stats={stats} data-work-id={work.shaderId} aria-label={view + ' · ' + work.title}>
+    <img src={work.thumbnail} alt={work.title} width="924" height="520" loading={hero ? 'eager' : 'lazy'} decoding="async" />
   </a>
-
-  <div class="shader-work-body">
-    <div class="shader-work-meta">
-      <span>#{String(index).padStart(2, '0')}</span>
-      <span>{labels.shaderId}: {work.shaderId}</span>
-    </div>
-
-    <h3>{work.title}</h3>
-
-    <div class="shader-work-stats">
-      <span>{labels.stats}</span>
-      <strong>{stats}</strong>
-    </div>
-
-    <div class="project-row-tags shader-work-tags" aria-label={`${work.title} tags`}>
-      {work.tags.map((tag) => <span>{tag}</span>)}
-    </div>
-
-    <div class="project-row-links shader-work-links">
-      <a href={work.shaderUrl} target="_blank" rel="noreferrer" data-astro-reload>{labels.openShader}</a>
-    </div>
-
-    <details class="shader-embed" data-shader-embed>
-      <summary>{labels.loadEmbed}</summary>
-      <div class="shader-embed-frame">
-        <iframe
-          data-src={work.embedUrl}
-          title={`${work.title} Shadertoy embed`}
-          loading="lazy"
-          allowfullscreen
-        ></iframe>
-      </div>
-    </details>
-  </div>
-</article>
+  <figcaption>
+    <span>{String(index).padStart(2,'0')}</span>
+    <a href={work.shaderUrl} title={source} aria-label={work.title + ' · ' + source} target="_blank" rel="noreferrer">{work.title}</a>
+  </figcaption>
+</figure>

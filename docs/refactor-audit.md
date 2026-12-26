@@ -1,5 +1,7 @@
 # Spatial Refactor Audit
 
+> Historical record of the previous design. [Current architecture](../ARCHITECTURE.md) describes the static site and its test workflows.
+
 Date: 2026-07-11
 
 ## Baseline

@@ -1,0 +1,16 @@
+---
+import { imageProps } from '../../lib/previews';
+import Icon from '../ui/Icon.astro';
+interface Props {
+  src: string; alt: string; caption?: string; hero?: boolean; class?: string;
+}
+const { src, alt, caption, hero, class: extra } = Astro.props;
+const sizes = hero ? '(max-width: 800px) 90vw, (max-width: 1260px) 40vw, 510px' : '(max-width: 800px) 90vw, 790px';
+---
+<figure class:list={['detail-figure', hero && 'detail-hero-figure', extra]}>
+  <a href={src} data-figure target="_blank" rel="noopener">
+    <img {...imageProps(src,sizes)} alt={alt || caption || ''} loading={hero ? 'eager' : 'lazy'} decoding="async" />
+    <span><Icon name="expand" size={16}/></span>
+  </a>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

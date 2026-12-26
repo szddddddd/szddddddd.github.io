@@ -8,26 +8,22 @@ export default defineProject({
   featured: false,
   isPublic: true,
   title: {
-    en: 'SAVE MY LINEAR ALGEBRA: A Pygame Roguelike',
-    zh: 'SAVE MY LINEAR ALGEBRA：Pygame Roguelike 游戏项目',
+    en: 'Save My Linear Algebra',
+    zh: '拯救我的线性代数',
   },
   type: {
     en: '2D Roguelike Game',
     zh: '2D Roguelike 游戏',
   },
-  course: 'SI100B: Introduction to Information Science and Technology',
+  course: { en: 'SI100B · Introduction to Information Science and Technology', zh: 'SI100B 信息科学与技术导论' },
   year: '2024 Fall',
   description: {
-    en:
-      'A SI100B: Introduction to Information Science and Technology final project implemented with Pygame, featuring Isaac-style room exploration, shooting, bombs, obstacle and collision systems, NPC dialogue, resource UI, and a final boss encounter.',
-    zh:
-      '一个使用 Pygame 实现的 SI100B: Introduction to Information Science and Technology 期末项目，包含 Isaac 式房间探索、射击、炸弹、障碍物与碰撞系统、NPC 对话、资源 UI 和最终 Boss 战。',
+    en: 'In this Pygame roguelike, players explore branching rooms, dodge enemies, shoot, set bombs and talk to characters before a final boss fight.',
+    zh: '玩家在分岔的房间里探索，用射击和炸弹对付敌人，绕过障碍、与角色对话，一路走到最终的首领战。',
   },
   summary: {
-    en:
-      'A SI100B: Introduction to Information Science and Technology final project implemented with Pygame, featuring Isaac-style room exploration, shooting, bombs, obstacle and collision systems, NPC dialogue, resource UI, and a final boss encounter.',
-    zh:
-      '一个使用 Pygame 实现的 SI100B: Introduction to Information Science and Technology 期末项目，包含 Isaac 式房间探索、射击、炸弹、障碍物与碰撞系统、NPC 对话、资源 UI 和最终 Boss 战。',
+    en: 'Our team built a room-by-room dungeon crawler in Pygame. I worked on enemy behavior, game state, animation, the interface and the project README.',
+    zh: '我们用 Pygame 做了一款逐个房间探索的地牢游戏。我负责敌人行为、游戏状态管理、动画和部分场景界面，也整理了项目文档。',
   },
   categories: ['coursework'],
   displayTags: [

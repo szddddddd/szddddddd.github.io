@@ -1,65 +1,60 @@
-# Adding a Note
+# Add a reading note
 
-Notes are discovered automatically from `src/data/notes/*.ts`. Each file is one index entry, so adding a note does not require editing a shared registry or the Notes page component.
+The bilingual index and the Chinese reading edition are separate. A manifest drives routing, search, the home selection, page titles, the introduction and optional version switching. The article fragment contains the body and the original source record.
 
-## Workflow
+## 1. Add the index entry
 
-1. Put the standalone article at `public/paper-analysis/<slug>/index.html` and keep its local assets under the same directory. Every HTML file linked from a note manifest must include the shared theme resources before `</head>` so it follows the site's saved day/night preference and exposes the in-page theme toggle:
-
-   ```html
-   <link rel="stylesheet" href="/paper-analysis/theme.css">
-   <script src="/paper-analysis/theme.js"></script>
-   ```
-
-2. Add `src/data/notes/<slug>.ts` with `defineNote()`.
-3. Set `publishedAt` to the paper's first public publication date (`YYYY-MM-DD`), normally the arXiv v1 submission date. Do not use the date you wrote or revised the note. Newer publication dates appear first. Use `order` only to control the order of notes with the same date.
-4. Run `npm run check` and `npm run build`.
-
-Minimal manifest:
+Create `src/data/notes/example.ts` using [noteSchema.ts](../src/data/noteSchema.ts).
 
 ```ts
 import { defineNote } from '../noteSchema';
 
 export default defineNote({
-  id: 'my-paper-analysis',
-  publishedAt: '2025-05-08',
-  format: { en: 'Paper analysis', zh: '论文深度解析' },
-  title: {
-    en: 'My paper title',
-    zh: '我的论文标题',
-  },
+  id: 'example',
+  publishedAt: '2026-10-01',
+  format: { en: 'Reading note', zh: '论文笔记' },
+  title: { en: 'A question about depth', zh: '一个关于深度的问题' },
   summary: {
-    en: 'A short summary shown in the Notes index.',
-    zh: '显示在笔记索引中的简短摘要。',
+    en: 'What changes when the viewpoint moves?',
+    zh: '移动相机后，画面里的深度关系如何变化？',
   },
-  topics: {
-    en: ['Topic one', 'Topic two'],
-    zh: ['主题一', '主题二'],
-  },
-  href: '/paper-analysis/my-paper-analysis/',
+  topics: { en: ['3D vision'], zh: ['三维视觉'] },
+  href: '/paper-analysis/example/',
 });
 ```
 
-For multiple editions of one article, keep one index entry, omit `href`, and provide at least two `versions`:
+For reading notes use the paper date. For the existing research plans the date belongs to the plan. The index orders by date and uses optional numeric `order` to break ties. The four newest entries appear on the homepage.
 
-```ts
-versions: [
-  {
-    label: { en: 'Academic version', zh: '学术版' },
-    href: '/paper-analysis/my-paper-analysis/academic/',
-  },
-  {
-    label: { en: 'Concise version', zh: '精炼版' },
-    href: '/paper-analysis/my-paper-analysis/concise/',
-  },
-],
+For several editions, replace `href` with `versions`, an array of at least two distinct `{ label: { en, zh }, href }` records. The first version opens from the homepage. Preserve URLs previously shared with readers.
+
+## 2. Add the article
+
+| URL | Fragment under `src/data/note-pages/` |
+| --- | --- |
+| `/paper-analysis/example/` | `example.html` |
+| `/paper-analysis/example/notes/` | `example--notes.html` |
+
+Use a trusted HTML fragment. Keep interface scripts, inline event handlers, styles, embedded players and document wrappers out of it.
+
+```html
+<header>
+  <h1>原文标题</h1>
+  <p class="subtitle">原稿的副标题</p>
+  <div class="meta"><span>作者与发表信息</span></div>
+  <div class="source-links"><a href="https://example.org/">论文</a></div>
+</header>
+<h2 id="camera">相机与深度</h2>
+<p>固定焦距，比较两个视角下同一点的投影。</p>
 ```
 
-Choose exactly one link shape per entry:
+`src/lib/compilePaper.ts` uses the manifest title and summary for the visible opening. The original heading, subtitle and metadata remain available in a disclosure. Use meaningful, unique IDs on section headings. Images belong in `public/paper-analysis/<slug>/assets/`. Supply a local path, descriptive `alt` text and a figure caption. Relative URLs resolve against the edition URL, so nested editions can use `../assets/` or an absolute site path.
 
-- `href` for a single article page.
-- `versions` for two or more labeled versions. Version URLs must be unique.
+Inline and block mathematics use KaTeX. Keep each expression in a single text node. Use `\(…\)` or `$…$` inline and `\[…\]` or `$$…$$` for display. Encode literal angle brackets where necessary. Code inside `pre` or `code` is left out of equation parsing.
 
-The shared theme supports the legacy paper tokens (`--ink`, `--paper`, `--surface`, `--line`) and the neutral document tokens (`--text`, `--bg`, `--paper`, `--accent`, `--soft`, `--code`). Prefer these variables over hard-coded colors for page-sized surfaces. Add a page-specific `html[data-theme="dark"]` override only for components with custom colors.
+For Mermaid diagrams keep the source in `<pre class="mermaid">`. Regenerate the local SVGs with the command in [art.md](art.md) after changing that source. The build checks for matching SVG output.
 
-During the Astro build, the loader rejects missing or duplicate IDs, invalid link shapes, duplicate version URLs, missing local article files, and linked pages that omit `theme.css` or `theme.js`. `NoteEntry`, `NoteVersion`, `NoteVersions`, and `defineNote` are exported from `src/data/noteSchema.ts`.
+Research plans use `format.en = 'Research roadmap'` in the index. For each plan edition, add its Chinese title and lead to `roadmaps` in [compilePaper.ts](../src/lib/compilePaper.ts). This gives the plan a visible research-status line. Update the status when experiments have actually been run.
+
+## 3. Verify
+
+Run `npm test`. Open both notes indexes, switch editions, follow the table of contents and try a long equation on a narrow display. Confirm links to the original authors' paper, code and data. Keep local copies of public figures in the repository with their attribution.

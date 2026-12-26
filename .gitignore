@@ -4,6 +4,10 @@ dist/
 
 # Local-only archives and generated backups
 .local-archive/
+/.workshop/
+/public/previews/
+__pycache__/
+*.py[cod]
 
 .env
 .env.*

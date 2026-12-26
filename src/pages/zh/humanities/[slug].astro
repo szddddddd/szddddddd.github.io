@@ -1,6 +1,6 @@
 ---
 import HumanitiesEssayPage from '../../../components/pages/HumanitiesEssayPage.astro';
-import { getHumanitiesEssay, humanitiesEssays } from '../../../data/humanities';
+import { getHumanitiesEssay, getHumanitiesPath, humanitiesEssays } from '../../../data/humanities';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 
 export function getStaticPaths() {
@@ -11,6 +11,7 @@ const essay = getHumanitiesEssay(Astro.params.slug);
 if (!essay) return Astro.redirect('/zh/humanities/');
 ---
 
-<BaseLayout lang="zh" page="humanities" title={`${essay.title.zh} — 宋梓冬`} description={essay.abstract.zh}>
+<BaseLayout lang="zh" page="humanities" title={`${essay.title.zh} — 宋梓冬`} description={essay.abstract.zh}
+  localizedPaths={{ en: getHumanitiesPath('en', essay.slug), zh: getHumanitiesPath('zh', essay.slug) }}>
   <HumanitiesEssayPage essay={essay} lang="zh" />
 </BaseLayout>

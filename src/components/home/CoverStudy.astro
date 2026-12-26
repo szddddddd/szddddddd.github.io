@@ -1,0 +1,24 @@
+---
+import { shortFilms } from '../../data/selection';
+import { imageProps } from '../../lib/previews';
+interface Props { id: string; src: string; alt: string; sizes: string; lazy?: boolean }
+const { id, src, alt, sizes, lazy = false } = Astro.props;
+const effect: Record<string,string> = { cs182: 'splats', 'bme1312-proj2': 'slices', arts1308: 'birds', bme1312: 'scan' };
+---
+<cover-study data-effect={effect[id]} data-film={shortFilms[id]}>
+  <img {...imageProps(src,sizes)} alt={alt} loading={lazy ? 'lazy' : 'eager'} decoding="async" />
+</cover-study>
+<script>
+  import { installCoverStudies } from './coverStudies';
+  installCoverStudies();
+</script>
+<style>
+  cover-study { position: relative; display: block; height: 100%; width: 100%; }
+  cover-study :global(canvas), cover-study img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  cover-study :global(canvas) { position: absolute; inset: 0; pointer-events: none; }
+  cover-study :global(video) {
+    width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; pointer-events: none;
+    opacity: 0; transition: opacity .23s ease-out;
+  }
+  cover-study :global(video[data-running]) { opacity: 1; }
+</style>

@@ -17,7 +17,7 @@ const enSource = {
     'Embedded Systems',
     'Computer Vision',
     'Motion Control',
-    'Third Prize · Preliminary Evaluation',
+    'Third Prize, Shanghai',
   ],
   labels: {
     system: 'System Summary',
@@ -27,17 +27,17 @@ const enSource = {
     team: 'Official Team Record',
     scope: 'Source Note',
     report: 'Open Technical Report',
-    award: 'Open Preliminary Award List',
+    award: 'Final award list',
   },
   sections: {
-    overview: 'Overview',
-    architecture: 'System Architecture',
-    results: 'Testing and Results',
-    award: 'Award Record',
-    note: 'Source and Attribution',
+    overview: 'Two control problems',
+    architecture: 'Inside the vehicle',
+    results: 'Test runs',
+    award: 'Competition result',
+    note: 'Team and sources',
   },
   overview:
-    'The project implements a two-layer four-wheel vehicle for the H problem of the 2026 TI Cup Shanghai collegiate electronic design competition. The lower layer handles infrared line following, differential drive, task timing, and A-point recognition. The upper layer uses MaixCAM2 to observe the steel ball and controls a longitudinal PPR rail through an outer ball-position loop and an inner QEI position loop.',
+    'Our four-wheeled car has two jobs. It follows a line on the floor while keeping a steel ball balanced on a rail. The lower deck reads the infrared sensors, steers, times each run and detects point A. On the upper deck a MaixCAM2 tracks the ball, and two nested loops control the angle of the PPR rail.',
   overviewBullets: [
     'The lower controller uses a six-channel infrared array, weighted line-position error, discrete PD correction, segmented speed control, lost-line recovery, and task timing.',
     'The upper controller combines MaixCAM2 circle detection with an MSPM0G3507 controller, D36A stepper driver, MS42C stepper motor, and a linkage-driven rail.',
@@ -45,7 +45,7 @@ const enSource = {
     'The vehicle is designed within the 35 cm × 25 cm size constraint and supports six physical task procedures.',
   ],
   architectureIntro:
-    'The report separates the system into independently running control loops with different time scales, then joins them through task-level synchronization.',
+    'The car and the rail need corrections at different rates. We let the controllers run independently and exchange short pulses to start a task or report its state.',
   architectureCards: [
     {
       title: 'Lower Layer / Chassis',
@@ -73,7 +73,7 @@ const enSource = {
     },
   ],
   resultsIntro:
-    'The report records that all six physical acceptance procedures passed. The clearest quantitative result is the task-2 one-lap run, which finished in 16.8 seconds with a stopping deviation below 1 cm.',
+    'The car passed all six physical tests. In the timed lap it crossed the course in 16.8 seconds and stopped less than 1 cm from the target.',
   metrics: [
     { label: 'Physical tasks accepted', value: '6 / 6', note: 'H-R1 through H-R6 passed' },
     { label: 'Task 2 lap time', value: '16.8 s', note: '3.2 s below the 20 s limit' },
@@ -86,16 +86,16 @@ const enSource = {
     'H-R3 fixed-point ball motion, H-R4 A-to-B traversal, H-R5 fixed-point lap, and H-R6 selected-position lap: passed.',
   ],
   awardIntro:
-    'The official preliminary award list records the team under H problem at ShanghaiTech University. The page shows only the team associated with this project and links the complete source list as a PDF.',
+    'Our team received Third Prize for Problem H. The final award list was published on 22 August 2026.',
   awardSummary: [
     'Problem: H — Car-Borne Balancing Ball Motion Control System.',
     'School: ShanghaiTech University.',
-    'Students: Song Zidong, Ning Zidong, and Shao Zhengran — Third Prize, preliminary evaluation.',
+    'Team members: Song Zidong, Ning Zidong, and Shao Zhengran.',
   ],
   sourcesIntro:
-    'The technical report and official preliminary award list are preserved as the two source documents for this project.',
+    'Our entry appears on page 6 of the final results.',
   note:
-    'The technical report is an anonymous design report. The page therefore records the official team membership and competition result without assigning specific engineering tasks to individual students.',
+    'The design report is anonymous. The results above describe the work of the whole team.',
 } as const;
 
 const zhSource = {
@@ -114,7 +114,7 @@ const zhSource = {
     '嵌入式系统',
     '机器视觉',
     '运动控制',
-    '三等奖 · 初评',
+    '上海市三等奖',
   ],
   labels: {
     system: '系统摘要',
@@ -124,17 +124,17 @@ const zhSource = {
     team: '官方队伍记录',
     scope: '来源说明',
     report: '打开技术报告',
-    award: '打开获奖名单（初评）',
+    award: '正式获奖名单',
   },
   sections: {
-    overview: '项目概览',
-    architecture: '系统架构',
+    overview: '循迹和滚球',
+    architecture: '上下两层如何配合',
     results: '测试与结果',
     award: '获奖记录',
-    note: '来源与署名说明',
+    note: '团队与资料来源',
   },
   overview:
-    '本项目面向 2026 年 TI 杯上海市大学生电子设计竞赛 H 题，设计并实现一辆双层四轮车。下层负责红外循迹、差速驱动、任务计时与 A 点识别；上层使用 MaixCAM2 检测钢球，通过球位外环与 QEI 位置内环控制纵向 PPR 摆杆。',
+    '小车沿地上的线转弯时，车顶摆杆上的钢球也在滚动。我们把这两件事分给上下两层控制器。下层读取红外信号，用四轮差速调整方向，同时计时、识别 A 点。上层用 MaixCAM2 跟踪钢球，通过球位外环和 QEI 位置内环调整纵向 PPR 摆杆。',
   overviewBullets: [
     '下层控制器使用六路红外阵列、加权线位误差、离散 PD 差速校正、分段调速、丢线恢复与任务计时。',
     '上层控制器结合 MaixCAM2 圆检测、MSPM0G3507 主控、D36A 步进驱动、MS42C 步进电机和连杆摆杆。',
@@ -142,7 +142,7 @@ const zhSource = {
     '整车在 35 cm × 25 cm 尺寸约束内完成六项实物任务。',
   ],
   architectureIntro:
-    '报告将两个不同时间尺度的控制回路分层运行，再通过任务级通信完成整车协同。',
+    '车轮和摆杆需要调整的频率不同。两个控制器各自运行，通过短脉冲约定何时启动、执行哪项任务、怎样回报状态。',
   architectureCards: [
     {
       title: '下层 / 底盘循迹',
@@ -170,7 +170,7 @@ const zhSource = {
     },
   ],
   resultsIntro:
-    '报告记录六项实物验收全部通过。其中任务 2 完成一圈的量化结果为 16.8 秒，停车偏差小于 1 厘米。',
+    '六项实物测试全部通过。第二项要求小车在 20 秒内跑完一圈并停在指定位置。我们用了 16.8 秒，停车偏差小于 1 厘米。',
   metrics: [
     { label: '实物任务验收', value: '6 / 6', note: 'H-R1 至 H-R6 全部通过' },
     { label: '任务 2 一圈用时', value: '16.8 s', note: '低于 20 s 判据 3.2 s' },
@@ -183,14 +183,14 @@ const zhSource = {
     'H-R3 定点滚球、H-R4 A 到 B、H-R5 定点一圈与 H-R6 指定球位一圈：通过。',
   ],
   awardIntro:
-    '官方获奖名单（初评）将该队列于 H 题、上海科技大学名下。页面只展示与本项目对应的队伍，并保留完整名单 PDF 作为来源。',
+    '我们凭 H 题获得上海市三等奖，正式名单于 2026 年 8 月 22 日公布。',
   awardSummary: [
     '题号：H — 车载平衡滚球运动控制系统。',
     '参赛学校：上海科技大学。',
-    '学生：宋梓冬、宁梓栋、邵钲然 — 三等奖（初评）。',
+    '队员：宋梓冬、宁梓栋、邵钲然。',
   ],
-  sourcesIntro: '技术报告与官方获奖名单（初评）作为本项目的两份来源文件保存在网页中。',
-  note: '技术报告为匿名设计报告。因此页面只记录官方名单中的队伍成员与竞赛结果，不将具体工程任务分配给个人。',
+  sourcesIntro: '队伍信息见正式获奖名单第 6 页。',
+  note: '设计报告采用匿名评审，上述成果由团队共同完成。',
 } as const;
 
 export default defineProjectContent({
@@ -207,7 +207,7 @@ export default defineProjectContent({
       details: [
         { label: 'Competition', value: '2026 TI Cup Shanghai Collegiate Electronic Design Competition' },
         { label: 'Problem', value: 'H — Car-Borne Balancing Ball Motion Control System' },
-        { label: 'Award', value: 'Third Prize · Preliminary Evaluation' },
+        { label: 'Award', value: 'Third Prize, Shanghai' },
         { label: 'Team', value: 'Song Zidong · Ning Zidong · Shao Zhengran' },
       ],
     },
@@ -217,7 +217,7 @@ export default defineProjectContent({
       details: [
         { label: '竞赛', value: '2026 年 TI 杯上海市大学生电子设计竞赛' },
         { label: '题目', value: 'H — 车载平衡滚球运动控制系统' },
-        { label: '奖项', value: '三等奖（初评）' },
+        { label: '奖项', value: '上海市三等奖' },
         { label: '队伍', value: '宋梓冬 · 宁梓栋 · 邵钲然' },
       ],
     },
@@ -233,7 +233,7 @@ export default defineProjectContent({
           type: 'group',
           className: 'detail-two-column',
           blocks: [
-            { type: 'bullet-panel', items: 'overviewBullets', label: 'labels.system' },
+            { type: 'bullet-panel', items: 'overviewBullets' },
             {
               type: 'figure',
               src: '/projects/ti-cup-2026/system-architecture.png',
@@ -266,7 +266,7 @@ export default defineProjectContent({
       intro: 'awardIntro',
       blocks: [
         { type: 'highlight', items: 'awardSummary', label: 'labels.team' },
-        { type: 'links', text: 'sourcesIntro', links: ['report', 'award'] },
+        { type: 'links', text: 'sourcesIntro', links: ['report', 'award', 'preliminary'] },
       ],
     },
     {

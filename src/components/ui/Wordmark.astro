@@ -1,0 +1,12 @@
+---
+import { getPath, type Lang } from '../../i18n';
+import { profile } from '../../data/profile';
+import { readFileSync } from 'node:fs';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const lighthouse = readFileSync('public/favicon.svg','utf8');
+---
+<a href={getPath(lang, 'home')} class="wordmark" aria-label={lang === 'en' ? 'SZD · ' + profile.nameEn + ' · Home' : 'SZD · ' + profile.nameZh + ' · 首页'}>
+  <span class="beacon" aria-hidden="true" set:html={lighthouse} />
+  <span>SZD</span>
+</a>

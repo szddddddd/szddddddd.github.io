@@ -8,12 +8,12 @@ export default defineProject({
   featured: false,
   isPublic: true,
   title: {
-    en: 'Shader Art Experiments on Shadertoy',
-    zh: 'ARTS1308 像素着色艺术：Shadertoy 作品集',
+    en: 'Eleven Sketches in GLSL',
+    zh: '用 GLSL 画的十一幅小画',
   },
   type: {
     en: 'Creative Coding / Shader Art',
-    zh: '创意编程 / Shader Art',
+    zh: '创意编程 / 着色器艺术',
   },
   course: {
     en: 'ARTS1308 Pixel Shading Art · Course Project',
@@ -21,16 +21,12 @@ export default defineProject({
   },
   year: 'ARTS1308',
   description: {
-    en:
-      'A collection of GLSL fragment shader artworks created on Shadertoy, exploring procedural image synthesis, motion, color, and pixel-level visual expression.',
-    zh:
-      '一个基于 Shadertoy 的 GLSL fragment shader 课程作品集，探索程序化图像生成、运动、色彩与像素级视觉表达。',
+    en: 'I drew these eleven studies of light, texture and motion with GLSL fragment shaders on Shadertoy.',
+    zh: '我在 Shadertoy 上用 GLSL 写了十一幅小画，试着用代码表现光线、质感和运动。',
   },
   summary: {
-    en:
-      'A collection of GLSL fragment shader artworks created on Shadertoy, exploring procedural image synthesis, motion, color, and pixel-level visual expression.',
-    zh:
-      '一个基于 Shadertoy 的 GLSL fragment shader 课程作品集，探索程序化图像生成、运动、色彩与像素级视觉表达。',
+    en: 'In one sketch, clouds pile up in shades of red. In another, pixels gather into brushstrokes. I wrote these eleven fragment shaders for my Pixel Shading Art class.',
+    zh: '一幅画里，红色的云层叠到天际。另一幅里，像素聚成了油画笔触。这十一幅小画都是我在「像素着色艺术」课上用片元着色器写的。',
   },
   categories: ['creative-coding', 'coursework'],
   displayTags: [

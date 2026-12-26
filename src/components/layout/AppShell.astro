@@ -1,35 +1,52 @@
 ---
 import type { Lang, PageKey } from '../../i18n';
-import type { Locale } from '../../config/routes';
-import { getRouteForPage } from '../../config/routes';
 import { profile } from '../../data/profile';
-import SpatialRibbon from '../navigation/SpatialRibbon.astro';
-import SpatialUIRoot from '../spatial/SpatialUIRoot.astro';
+import { site } from '../../config/site';
+import Header from '../navigation/Header.astro';
 
-interface Props {
-  lang: Lang;
-  page: PageKey;
-  localizedPaths?: Readonly<Record<Locale, string>>;
-}
-
-const { lang, page, localizedPaths } = Astro.props as Props;
-const route = getRouteForPage(page);
+interface Props { lang: Lang; page: PageKey; localizedPaths?: Readonly<Record<Lang, string>> }
+const { lang, page, localizedPaths } = Astro.props;
 ---
-
-<div class="spatial-ui-persistence" transition:persist="spatial-ui">
-  <SpatialUIRoot />
-</div>
-<SpatialRibbon lang={lang} page={page} localizedPaths={localizedPaths} />
-<main
-  id="main-content"
-  class:list={['site-main', page === 'home' && 'site-main--home']}
-  tabindex="-1"
-  style={`--page-accent:${route.accent};`}
-  data-page-key={page}
-  data-spatial-route={route.id}
->
+<Header lang={lang} page={page} localizedPaths={localizedPaths} />
+<main id="main-content" class="wrapper" tabindex="-1">
   <slot />
 </main>
-<footer class="site-footer">
-  <p>© {new Date().getFullYear()} {lang === 'zh' ? profile.nameZh : profile.nameEn}. {lang === 'zh' ? '使用 Astro 构建。' : 'Built with Astro.'}</p>
+<footer class="wrapper site-footer">
+  <span>© {new Date().getFullYear()} {profile.display[lang].name}</span>
+  <a class="footer-email" href={`mailto:${profile.email}`}>{profile.email}</a>
+  <a class="print-address" href={site.url}>{new URL(site.url).hostname}</a>
+  <a class="back-to-port" href="#top" aria-label={lang === 'en' ? 'Back to top' : '回到顶部'} title={lang === 'en' ? 'Back to top' : '回到顶部'}>
+    <svg width="67" height="40" viewBox="0 0 67 40" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g class="footer-boat" stroke="var(--ink)" stroke-width="1.55">
+        <path d="M20 25Q34 28 51 23L44 31H26Z" fill="var(--coral)"/>
+        <path d="M34 25V3M33 6Q24 15 22 22L33 21Z" fill="var(--sheet)"/>
+        <path d="M37 9L47 21 37 22Z" fill="var(--sheet)"/>
+        <path d="M34 4L26 5 34 8Z" fill="var(--coral)" stroke="var(--coral)"/>
+      </g>
+      <path stroke="var(--sea)" stroke-width="1.45" d="M4 31q4 3 9 0t9 0 9 0 9 0 9 0 9 0 6 0M13 36q5 3 10 0t10 0 10 0 10 0"/>
+    </svg>
+  </a>
 </footer>
+<script>
+  // A long expression should be reachable with Tab and scroll with the arrow
+  // keys. Short expressions stay out of the tab order.
+  const surfaces = document.querySelectorAll<HTMLElement>('.paper .katex-display,.math-block,.paper pre,.metric-table,.paper .table-wrap,.paper .scroll-table');
+  if (surfaces.length) {
+    const zh = document.documentElement.lang.startsWith('zh');
+    const check = (el: HTMLElement) => {
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
+        el.tabIndex = 0;
+        if (!el.hasAttribute('role')) {
+          el.setAttribute('role','group');
+          el.setAttribute('aria-label', el.matches('pre') ? (zh ? '源码' : 'Source code')
+            : (zh ? '公式，可横向滚动' : 'Formula, scroll horizontally'));
+        }
+      } else el.removeAttribute('tabindex');
+    };
+    const watch = new ResizeObserver(entries => {
+      for (const entry of entries) check(entry.target as HTMLElement);
+    });
+    surfaces.forEach(el => watch.observe(el));
+    document.fonts.ready.then(() => surfaces.forEach(check));
+  }
+</script>

@@ -1,4 +1,5 @@
 import { defineProject } from '../projectSchema';
+import { tiCupAwardUrl } from '../../profile';
 
 export default defineProject({
   id: 'ti-cup-2026',
@@ -8,8 +9,8 @@ export default defineProject({
   featured: false,
   isPublic: true,
   title: {
-    en: 'TI Cup 2026 H Problem: Car-Borne Balancing Ball Motion Control System',
-    zh: '2026 TI 杯 H 题：车载平衡滚球运动控制系统',
+    en: 'Balancing a Ball on a Moving Car',
+    zh: '行驶中的小车如何稳住钢球？',
   },
   type: {
     en: 'Competition Project / Embedded Systems / Robotics',
@@ -24,13 +25,13 @@ export default defineProject({
   },
   summary: {
     en:
-      'A two-layer control system for line following and ball balancing, awarded Third Prize in the preliminary evaluation with Song Zidong, Ning Zidong, and Shao Zhengran.',
+      'While our car followed a line, a second controller kept a ball balanced on a rail. In the one-lap test it stopped within 1 cm of the target in 16.8 seconds.',
     zh:
-      '一个结合循迹与滚球平衡控制的双层控制系统，宋梓冬、宁梓栋、邵钲然所在队伍获三等奖（初评）。',
+      '小车要沿线行驶，还要同时让摆杆上的钢球保持平衡。单圈循迹测试中，小车用时 16.8 秒，停车偏差小于 1 厘米。',
   },
   role: {
-    en: 'Team member; individual responsibilities are not specified in the anonymous design report.',
-    zh: '团队成员；匿名设计报告未按个人拆分具体分工。',
+    en: 'Team member · Third Prize, Shanghai',
+    zh: '团队成员，获上海市三等奖。',
   },
   categories: ['embedded-systems'],
   displayTags: [
@@ -73,6 +74,7 @@ export default defineProject({
       zh: '/zh/projects/ti-cup-2026/',
     },
     report: '/projects/ti-cup-2026/technical-report.pdf',
-    award: '/projects/ti-cup-2026/award-list-preliminary.pdf',
+    award: tiCupAwardUrl,
+    preliminary: '/projects/ti-cup-2026/award-list-preliminary.pdf',
   },
 });

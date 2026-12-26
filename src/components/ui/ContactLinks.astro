@@ -1,0 +1,18 @@
+---
+import type { Lang } from '../../i18n';
+import { profile } from '../../data/profile';
+import Icon from './Icon.astro';
+interface Props { lang: Lang; full?: boolean }
+const { lang, full = false } = Astro.props;
+---
+<div class="contact-links">
+  <a href={`mailto:${profile.email}`} title={profile.email}>
+    <Icon name="mail" size={19} />{full ? profile.email : lang === 'en' ? 'Email' : '邮箱'}
+  </a>
+  <a href={profile.githubUrl} target="_blank" rel="me noopener noreferrer">
+    <Icon name="github" size={18}/>GitHub
+  </a>
+  <a href={profile.cv[lang]} type="application/pdf" target="_blank" rel="noopener" title={lang === 'en' ? 'Curriculum vitae (PDF)' : '个人简历（PDF）'}>
+    <Icon name="page" size={18}/>{lang === 'en' ? 'CV' : '简历'}
+  </a>
+</div>

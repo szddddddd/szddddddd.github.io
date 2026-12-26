@@ -1,0 +1,156 @@
+---
+import type { Lang } from '../../i18n';
+import Icon from './Icon.astro';
+interface Props { lang: Lang; reports?: boolean }
+const { reports = false } = Astro.props;
+const zh = Astro.props.lang === 'zh';
+const label = reports ? (zh ? '报告选页' : 'Selected pages') : (zh ? '查看大图' : 'View figure');
+const enlarge = reports ? (zh ? '放大阅读' : 'Reading view') : (zh ? '原始尺寸' : 'Actual size');
+---
+<dialog class:list={['figure-viewer', { reports }]} aria-label={label} data-viewer>
+  <div class="viewer-tools">
+    <span class="viewer-position" aria-live="polite"></span>
+    <a target="_blank" rel="noopener" class="text-link" data-original>
+      {zh ? '打开原图' : 'Original image'}
+    </a>
+    <button type="button" class="icon-button" data-zoom title={enlarge} aria-label={enlarge} aria-pressed="false">
+      <Icon name="plus" /><Icon name="minus" />
+    </button>
+    <button type="button" class="icon-button" data-dismiss aria-label={zh ? '关闭预览' : 'Close preview'} autofocus><Icon name="close" size={22}/></button>
+  </div>
+  <div class="viewer-stage">
+    <div class="viewer-scroll" tabindex="0" role="region" aria-label={zh ? '图像' : 'Image'}>
+      <img alt="" draggable="false" />
+    </div>
+  </div>
+  <div class="viewer-extra">
+    <button type="button" class="icon-button" data-prev aria-label={reports ? (zh ? '上一张选页' : 'Previous selection') : (zh ? '上一张' : 'Previous figure')}><Icon name="back" size={22}/></button>
+    <p class="viewer-caption" aria-live="polite"></p>
+    <button type="button" class="icon-button" data-next aria-label={reports ? (zh ? '下一张选页' : 'Next selection') : (zh ? '下一张' : 'Next figure')}><Icon name="arrow" size={22}/></button>
+  </div>
+</dialog>
+<script>
+  import { horizontalDrag } from '../../lib/gestures';
+  const viewer = document.querySelector<HTMLDialogElement>('dialog[data-viewer]');
+  if (viewer && 'showModal' in viewer) {
+    const images = [...document.querySelectorAll<HTMLAnchorElement>('a[data-figure]')];
+    const unique = [...new Map(images.map(item => [item.href, item])).values()];
+    const defaultLink = viewer.querySelector('[data-original]')!.textContent;
+    const steps = viewer.querySelectorAll<HTMLElement>('[data-prev],[data-next]');
+    const pages = viewer.classList.contains('reports');
+    const scroller = viewer.querySelector<HTMLElement>('.viewer-scroll')!;
+    const zoom = viewer.querySelector<HTMLButtonElement>('[data-zoom]')!;
+    const link = viewer.querySelector<HTMLAnchorElement>('[data-original]')!;
+    const output = viewer.querySelector<HTMLImageElement>('img')!;
+    const label = viewer.querySelector<HTMLElement>('.viewer-position')!;
+    const caption = viewer.querySelector<HTMLElement>('.viewer-caption')!;
+    let current = 0;
+    let all = unique;
+    const enlarged = () => scroller.classList.contains('actual');
+    const fit = (actual = false, anchor?: MouseEvent) => {
+      const before = output.getBoundingClientRect();
+      zoom.setAttribute('aria-pressed', String(actual));
+      scroller.classList.toggle('actual',actual);
+      if (actual && anchor && before.width && before.height) {
+        // Keep the word or detail under the pointer fixed during magnification.
+        const after = output.getBoundingClientRect();
+        scroller.scrollLeft += after.left - anchor.clientX + (anchor.clientX - before.left) * after.width / before.width;
+        scroller.scrollTop += after.top - anchor.clientY + (anchor.clientY - before.top) * after.height / before.height;
+      } else {
+        scroller.scrollLeft = actual ? (scroller.scrollWidth - scroller.clientWidth) / 2 : 0;
+        scroller.scrollTop = actual && !pages ? (scroller.scrollHeight - scroller.clientHeight) / 2 : 0;
+      }
+    };
+    const show = (index: number) => {
+      current = (index + all.length) % all.length;
+      const source = all[current];
+      const img = source.querySelector('img')!;
+      output.alt = img.alt;
+      output.src = source.dataset.full || source.href;
+      link.href = source.href;
+      link.textContent = source.dataset.pageLabel || defaultLink;
+      label.textContent = (current+1)+' / '+all.length;
+      caption.textContent = source.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || img.alt;
+      caption.scrollTop=0;
+      if (viewer.open && document.documentElement.dataset.motion==='enabled') {
+        output.animate([{opacity:.48},{opacity:1}],{duration:170, easing:'ease-out'});
+      }
+      fit();
+    };
+    images.forEach(image => image.addEventListener('click', event => {
+      if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      all = unique.filter(item => item.dataset.gallery === image.dataset.gallery);
+      steps.forEach(b=>b.hidden=all.length<=1);
+      show(all.findIndex(item => item.href === image.href));
+      viewer.showModal();
+    }));
+    viewer.querySelector('[data-prev]')!.addEventListener('click', () => show(current-1));
+    viewer.querySelector('[data-next]')!.addEventListener('click', () => show(current+1));
+    viewer.querySelector('[data-dismiss]')!.addEventListener('click', () => viewer.close());
+    output.addEventListener('load',() => { if (enlarged()) fit(true); });
+    horizontalDrag(scroller, ()=>all.length>1 && !enlarged(), step=>show(current+step));
+    let drag: { id:number; left:number; top:number; x:number; y:number } | undefined;
+    let moved = false;
+    output.addEventListener('pointerdown', event => {
+      moved = false;
+      if (!enlarged() || event.pointerType !== 'mouse' || event.button !== 0) return;
+      output.setPointerCapture(event.pointerId);
+      drag = { id:event.pointerId, left:scroller.scrollLeft, top:scroller.scrollTop, x:event.clientX, y:event.clientY };
+    });
+    output.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const dx = drag.x-event.clientX, dy = drag.y-event.clientY;
+      if (!moved && Math.hypot(dx,dy) < 4) return;
+      moved = true;
+      scroller.scrollLeft = drag.left+dx;
+      scroller.scrollTop = drag.top+dy;
+    });
+    output.addEventListener('lostpointercapture', () => { drag = undefined; });
+    output.addEventListener('click',event => { if (!moved) fit(!enlarged(),event); });
+    zoom.addEventListener('click', () => {
+      fit(!enlarged());
+      if (enlarged()) scroller.focus({preventScroll:true});
+    });
+    viewer.addEventListener('click',event => { if (event.target === viewer || event.target === scroller) viewer.close(); });
+    viewer.addEventListener('keydown', event => {
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key === 'Enter' && event.target === scroller) {
+        event.preventDefault();
+        fit(!enlarged());
+      }
+      if (enlarged()) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(current + (event.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+  }
+</script>
+<style>
+  :global(html:has(.figure-viewer[open])) { overflow: hidden; }
+  dialog { border: 0; color: var(--ink); background: var(--paper); max-width: 96vw; max-height: 96dvh; margin: auto; padding: 0; border-radius: var(--radius); }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; width: 92rem; height: 90dvh; }
+  dialog::backdrop { background: rgb(16 22 21 / 78%); }
+  .viewer-tools, .viewer-extra { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; }
+  .viewer-tools { border-bottom: 1px solid var(--line); }
+  .viewer-position { margin-right: auto; font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--muted); padding-left: .45rem; }
+  .viewer-extra { justify-content: space-between; border-top: 1px solid var(--line); }
+  .viewer-caption { margin-inline: auto; font-size: .94rem; text-align: center; line-height: 1.5; max-height: 17vh; overflow: auto; }
+  .viewer-stage { min-height: 0; min-width: 0; }
+  .viewer-scroll { height: 100%; width: 100%; overflow: auto; display: flex; outline-offset: -3px; overscroll-behavior: contain; }
+  .viewer-scroll img { display: block; margin: auto; flex: none; height: auto; width: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; background: white; }
+  .viewer-scroll.actual img { max-width: none; max-height: none; cursor: zoom-out; user-select: none; }
+  .viewer-scroll.actual img:active { cursor: grabbing; }
+  .viewer-scroll:not(.actual) { touch-action: pan-y pinch-zoom; }
+  .reports .viewer-scroll:not(.actual) { padding: 1rem; background: var(--wash); }
+  .reports .viewer-scroll.actual img { width: clamp(46rem, 100%, max(68rem, 78dvh)); }
+  .reports img { box-shadow: 0 1px 3px #2221, 0 7px 20px #161b1d1a; }
+  button[aria-pressed="true"] :global(.icon-plus), button[aria-pressed="false"] :global(.icon-minus) { display: none; }
+  @media (max-width: 540px) {
+    .viewer-tools,.viewer-extra { gap: .28rem; padding: .4rem .38rem; }
+    .viewer-caption { font-size: .85rem; }
+    .viewer-tools .text-link { font-size: .84rem; }
+    dialog[open] { width: 100vw; height: 100dvh; max-width: initial; max-height: initial; border-radius: 0; }
+  }
+</style>

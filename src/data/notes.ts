@@ -1,35 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { NoteEntry } from './noteSchema';
 
 export type { NoteEntry, NoteText, NoteTopics, NoteVersion, NoteVersions } from './noteSchema';
 
-const publicRoot = resolve(process.cwd(), 'public');
-const requiredThemeResources = ['/paper-analysis/theme.css', '/paper-analysis/theme.js'] as const;
 
-function assertThemedNotePage(source: string, href: string): void {
-  if (!href.startsWith('/paper-analysis/')) {
-    throw new Error(`Note links must use /paper-analysis/: ${source} -> ${href}`);
-  }
-
-  const pathname = new URL(href, 'https://notes.local').pathname;
-  const relativePath = pathname.endsWith('/') ? `${pathname.slice(1)}index.html` : pathname.slice(1);
-  const htmlPath = resolve(publicRoot, relativePath);
-
-  let html: string;
-
-  try {
-    html = readFileSync(htmlPath, 'utf8');
-  } catch {
-    throw new Error(`Missing note page: ${source} -> ${href}`);
-  }
-
-  const missingResources = requiredThemeResources.filter((resource) => !html.includes(resource));
-
-  if (missingResources.length > 0) {
-    throw new Error(`Note page is missing shared theme resources: ${href} (${missingResources.join(', ')})`);
-  }
-}
+export const noteSource = (href: string) => {
+  if (!/^\/paper-analysis\/[a-z0-9-]+(?:\/[a-z0-9-]+)?\/$/.test(href)) throw new Error('Invalid note URL ' + href);
+  const filename = href.slice('/paper-analysis/'.length,-1).replaceAll('/','--') + '.html';
+  return resolve('src/data/note-pages',filename);
+};
 
 const noteModules = import.meta.glob<{ default: NoteEntry }>('./notes/*.ts', {
   eager: true,
@@ -62,7 +42,9 @@ const loadedNotes = Object.entries(noteModules).map(([source, module]) => {
     throw new Error(`Duplicate note version href(s): ${source}`);
   }
 
-  hrefs.forEach((href) => assertThemedNotePage(source, href));
+  for (const href of hrefs) {
+    if (!existsSync(noteSource(href))) throw new Error('Missing note text at ' + href);
+  }
 
   return note;
 });

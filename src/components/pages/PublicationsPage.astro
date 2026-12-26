@@ -3,44 +3,32 @@ import type { Lang } from '../../i18n';
 import { getCopy } from '../../i18n';
 import { peerReviewed, technicalReports } from '../../data/publications';
 import PublicationItem from '../publications/PublicationItem.astro';
-import Section from '../ui/Section.astro';
+import FigureViewer from '../ui/FigureViewer.astro';
 
-interface Props {
-  lang: Lang;
-}
-
-const { lang } = Astro.props as Props;
-const t = getCopy(lang);
-const peerReviewedCount = String(peerReviewed.length).padStart(2, '0');
-const technicalReportCount = String(technicalReports.length).padStart(2, '0');
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getCopy(lang).publications;
+const zh = lang === 'zh';
 ---
+<header class="page-heading">
+  <h1 id="publications-page-title">{peerReviewed.length ? t.title : t.technicalReportsTitle}</h1>
+  <p>{zh ? '我把在上科大写的课程和竞赛报告收在这里，每份选了两页。' : 'Two pages from each of my course and competition reports at ShanghaiTech University.'}</p>
+</header>
 
-<div class="page-stack publications-page">
-  <section class="page-hero page-hero-compact" aria-labelledby="publications-page-title">
-    <p class="eyebrow" transition:name="page-index">03 / {t.nav.publications}</p>
-    <h1 id="publications-page-title" transition:name="page-main-title">{t.publications.pageTitle}</h1>
-    <p>{t.publications.intro}</p>
-    <div class="publication-archive-legend" aria-label={t.publications.pageTitle}>
-      <span>{t.publications.peerReviewedTitle} / {peerReviewedCount}</span>
-      <span>{t.publications.technicalReportsTitle} / {technicalReportCount}</span>
-    </div>
-  </section>
-
-  <Section id="peer-reviewed" className="publication-archive-section" eyebrow={`${t.publications.peerReviewedTitle} / ${peerReviewedCount}`} title={t.publications.peerReviewedTitle} intro={t.publications.empty}>
-    {
-      peerReviewed.length > 0 ? (
-        <div class="publication-list">
-          {peerReviewed.map((publication) => <PublicationItem publication={publication} lang={lang} labels={t.publications.labels} />)}
-        </div>
-      ) : (
-        <p class="publication-empty">{t.publications.empty}</p>
-      )
-    }
-  </Section>
-
-  <Section id="technical-reports" className="publication-archive-section" eyebrow={`${t.publications.technicalReportsTitle} / ${technicalReportCount}`} title={t.publications.technicalReportsTitle} intro={t.publications.support}>
-    <div class="publication-list">
-      {technicalReports.map((publication) => <PublicationItem publication={publication} lang={lang} labels={t.publications.labels} />)}
-    </div>
-  </Section>
-</div>
+{peerReviewed.length > 0 ? <section id="peer-reviewed" class="report-section">
+  <h2>{t.peerReviewedTitle}</h2>
+  {peerReviewed.map(publication => <PublicationItem publication={publication} lang={lang} />)}
+</section> : <p id="peer-reviewed" class="legacy-note">
+  {zh ? '目前尚无同行评议论文。下方是我参与的课程与竞赛报告。' : 'I have no peer-reviewed publications yet. My course and competition reports are listed below.'}
+</p>}
+<section id="technical-reports" aria-label={t.technicalReportsTitle} class="report-section">
+  {peerReviewed.length > 0 && <h2>{t.technicalReportsTitle}</h2>}
+  {technicalReports.map(publication => <PublicationItem publication={publication} lang={lang} />)}
+</section>
+<FigureViewer lang={lang} reports />
+<style>
+  .legacy-note:not(:target) { display: none; }
+  .legacy-note { margin-bottom: 2rem; color: var(--muted); }
+  .report-section + .report-section { margin-top: 3.5rem; }
+  .report-section h2 { margin-bottom: 1.25rem; }
+</style>

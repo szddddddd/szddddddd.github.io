@@ -1,52 +1,56 @@
 ---
 import type { Lang } from '../../i18n';
-import { getCopy } from '../../i18n';
 import { getHumanitiesPath, humanitiesEssays } from '../../data/humanities';
 
-interface Props {
-  lang: Lang;
-}
-
-const { lang } = Astro.props as Props;
-const t = getCopy(lang).humanities;
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
 ---
-
-<div class="page-stack humanities-page">
-  <section class="page-hero humanities-hero" aria-labelledby="humanities-page-title">
-    <div class="humanities-hero__copy">
-      <p class="eyebrow" transition:name="page-index">04 / {t.pageTitle}</p>
-      <h1 id="humanities-page-title" transition:name="page-main-title">{t.pageTitle}</h1>
-      <p>{t.intro}</p>
-    </div>
-    <div class="humanities-hero__index" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-  </section>
-
-  <section class="humanities-archive" aria-labelledby="humanities-archive-title">
-    <div class="humanities-archive__heading">
-      <p class="eyebrow">04 / {t.archiveTitle}</p>
-      <h2 id="humanities-archive-title">{t.archiveTitle}</h2>
-      <p>{t.archiveIntro}</p>
-    </div>
-
-    <div class="humanities-essay-list">
-      {humanitiesEssays.map((essay) => (
-        <a class="humanities-essay-card" href={getHumanitiesPath(lang, essay.slug)} style={`--essay-order:${essay.number};`}>
-          <div class="humanities-essay-card__number">{essay.number}</div>
-          <div class="humanities-essay-card__main">
-            <p class="panel-label">{essay.format[lang]} · {essay.year}</p>
-            <h3>{essay.title[lang]}</h3>
-            <p class="humanities-essay-card__subtitle">{essay.shortTitle[lang]}</p>
-            <p class="humanities-essay-card__abstract">{essay.abstract[lang]}</p>
-            <ul class="tag-list humanities-essay-card__tags" aria-label={`${essay.title[lang]} ${t.labels.keywords}`}>
-              {essay.keywords[lang].map((keyword) => <li>{keyword}</li>)}
-            </ul>
-          </div>
-          <div class="humanities-essay-card__meta">
-            <p>{essay.course[lang]}</p>
-            <span class="text-link">{t.labels.read}</span>
-          </div>
-        </a>
-      ))}
-    </div>
-  </section>
-</div>
+<header class="page-heading" id="humanities-page-title">
+  <h1>{zh ? '人文随笔' : 'Essays'}</h1>
+  <p>{zh ? '在科学史、电影与哲学课上写下的四篇文章。' : 'Four essays from my courses in the history of science, cinema, and philosophy. The texts are in Chinese, with English abstracts.'}</p>
+</header>
+<section class="essay-shelf" aria-label={zh ? '文章目录' : 'Essay collection'} id="humanities-archive-title">
+  {humanitiesEssays.map(essay => (
+    <article class="book" id={essay.slug}>
+      <a href={getHumanitiesPath(lang, essay.slug)}>
+        <div class="book-cover" style={'view-transition-name: book-' + essay.slug}>
+          <img src={'/illustrations/essays/' + essay.slug + '.webp'} width="780" height="996" alt="" decoding="async"/>
+        </div>
+        <p class="meta"><span>{essay.format[lang]}</span><span>{essay.year}</span></p>
+        <h2>{essay.title[lang]}</h2>
+        <p class="short-title">{essay.shortTitle[lang]}</p>
+      </a>
+    </article>
+  ))}
+</section>
+<style>
+  .essay-shelf { border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--column-gap); padding-top: clamp(2.2rem,3.6vw,3.1rem); }
+  .book { display: flex; flex-direction: column; }
+  .book > a { display: block; flex: 1; }
+  .book-cover { position: relative; border-radius: .15rem .42rem .4rem .16rem; box-shadow: 0 .28rem .44rem -.14rem #2723192e, .44rem .65rem 1.4rem -.5rem #27231926; transition: transform .36s var(--ease), box-shadow .36s; overflow: hidden; }
+  .book-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, #ffffff2b, transparent 1%, #17160b2e 2.1%, transparent 2.6%, #fff3 3%, transparent 4%); pointer-events: none; }
+  .book-cover img { width: 100%; }
+  .book > a:hover .book-cover, .book > a:focus-visible .book-cover { transform: translateY(-.42rem) rotate(-1.4deg); box-shadow: .25rem 1.15rem 1.7rem -.55rem #27231944; }
+  .book > a:hover h2 { color: var(--accent); }
+  .book .meta { margin: 1.6rem 0 .63rem; font-size: .852rem; }
+  .book h2 { font-size: clamp(1.5rem,2.1vw,1.9rem); line-height: 1.17; transition: color .2s; text-wrap: pretty; letter-spacing: -.025em; }
+  .book h2:lang(zh) { font-size: clamp(1.25rem,1.85vw,1.52rem); line-height: 1.5; }
+  .short-title { font-size: .978rem; margin-top: .65rem; text-wrap: balance; }
+  @media (max-width: 940px) {
+    .essay-shelf { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3.1rem 6%; }
+  }
+  @media (max-width: 545px) {
+    .essay-shelf { grid-template-columns: minmax(0,1fr); gap: 1.55rem; padding-top: 1.6rem; }
+    .book { position: relative; display: block; min-height: calc(36vw * 1.27); }
+    .book + .book { border-top: 1px solid var(--line); padding-top: 1.55rem; }
+    .book > a { display: block; }
+    .book-cover { float: left; width: 36%; margin-right: 6%; }
+    .book :is(.meta,.short-title,h2) { margin-left: 42%; }
+    .book .meta { margin-block: 0 .42rem; font-size: .74rem; gap: .22rem .4rem; }
+    .book .meta span + span::before { margin-right: .4rem; }
+    .book h2 { font-size: 1.42rem; }
+    .book h2:lang(zh) { font-size: 1.16rem; }
+    .book .short-title { font-size: .875rem; line-height: 1.53; margin-top: .35rem; }
+  }
+</style>

@@ -1,104 +1,48 @@
 ---
-import type { LinkValue, Project } from '../../data/projects';
+import type { Project } from '../../data/projects';
 import type { Lang } from '../../i18n';
+import { projectCover, valueOf } from '../../data/selection';
+import CoverStudy from '../home/CoverStudy.astro';
 
-interface Props {
-  project: Project;
-  lang: Lang;
-  labels: {
-    details: string;
-    report: string;
-    shadertoy: string;
-    paper: string;
-    code: string;
-    demo: string;
-    readme: string;
-    slides: string;
-    role: string;
-  };
-}
-
-const { project, lang, labels } = Astro.props as Props;
-const title = project.title[lang];
-const summary = project.summary[lang];
-const role = project.role?.[lang];
-const typeLabel = project.type?.[lang];
-const courseLabel = typeof project.course === 'string' ? project.course : project.course?.[lang];
-const isSi100bProject = project.id === 'si100b';
-const isAlternating = Number(project.number) % 2 === 0;
-const resolveLink = (value: LinkValue | undefined) => (typeof value === 'string' ? value : value?.[lang] ?? '');
-const detailHref = resolveLink(project.links.details);
-const links = [
-  { label: labels.shadertoy, value: project.links.shadertoy },
-  { label: labels.report, value: project.links.report },
-  { label: labels.slides, value: project.links.slides },
-  { label: labels.code, value: project.links.code },
-  { label: labels.readme, value: project.links.readme },
-  { label: labels.paper, value: project.links.paper },
-  { label: labels.demo, value: project.links.demo },
-]
-  .map((link) => ({ label: link.label, href: resolveLink(link.value) }))
-  .filter((link) => Boolean(link.href));
-const isExternal = (href: string) => href.startsWith('http');
-const requiresDocumentNavigation = (href: string) => isExternal(href) || /\.(?:pdf|pptx)(?:$|[?#])/i.test(href);
+interface Props { project: Project; lang: Lang; labels: Record<string, string>; first: boolean }
+const { project, lang, labels, first } = Astro.props;
+const cover = projectCover(project,lang);
+const links = (['report', 'slides', 'award', 'code', 'readme', 'shadertoy', 'paper', 'demo'] as const)
+  .map(key => ({ label: labels[key], href: valueOf(project.links[key],lang) })).filter(link => link.href);
+const year = project.year === cover.course ? '' : project.year.replace('January 2026',lang === 'zh' ? '2026 年 1 月' : 'Jan 2026')
+  .replace('2025 Summer',lang === 'zh' ? '2025 年夏' : 'Summer 2025').replace('2024 Fall',lang === 'zh' ? '2024 年秋' : 'Fall 2024');
 ---
-
-<article
-  class:list={[
-    'project-row',
-    'reveal-card',
-    detailHref && 'is-clickable',
-    isSi100bProject && 'si100b-project-preview',
-    isAlternating && 'project-row--reverse',
-  ]}
-  data-rsui-project={project.slug}
-  data-project-categories={project.categories.join(' ')}
-  style={`--project-accent:${project.spatialAccent};`}
->
-  {
-    detailHref && (
-      <a class="card-cover-link" href={detailHref} aria-label={`${labels.details}: ${title}`}>
-        <span class="sr-only">{labels.details}: {title}</span>
-      </a>
-    )
-  }
-
-  <div class="project-row-media">
-    <img src={project.cover.src} alt={project.cover.alt[lang]} loading="lazy" decoding="async" transition:name={`project-cover-${project.slug}`} />
-  </div>
-
-  <div class="project-row-main">
-    <div class="project-row-meta">
-      <span>{project.number}</span>
-      <span>{project.year}</span>
-      {typeLabel && <span>{typeLabel}</span>}
+<article class="work-row" id={project.slug} data-categories={project.categories.join(' ')}>
+  <a class="work-thumb" style={'view-transition-name: illustration-' + project.id} href={cover.href} aria-hidden="true" tabindex="-1">
+    <CoverStudy id={project.id} src={cover.src} alt={cover.alt} sizes="(max-width: 680px) 90vw, 320px" lazy={!first}/>
+  </a>
+  <div class="work-description">
+    <p class="meta"><span>{cover.category}</span><span>{cover.course}</span>{year && <span>{year}</span>}</p>
+    <h2 style={'view-transition-name: work-' + project.id}><a href={cover.href}>{project.title[lang]}</a></h2>
+    <p class="summary">{project.summary[lang]}</p>
+    {project.role && <p class="role"><strong>{labels.role}</strong> · {project.role[lang]}</p>}
+    <div class="inline-links">
+      {links.map(({label,href}) => <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
     </div>
-
-    <h2 transition:name={`project-title-${project.slug}`}>{title}</h2>
-
-    {courseLabel && <p class="project-row-context">{courseLabel}</p>}
-    <p class="project-row-description">{summary}</p>
-    {role && <p class="project-row-role"><strong>{labels.role}:</strong> {role}</p>}
-
-    <div class="project-row-tags" aria-label={`${title} tags`}>
-      {project.displayTags.map((tag) => <span>{tag[lang]}</span>)}
-    </div>
-
-    {
-      links.length > 0 && (
-        <div class="project-row-links" aria-label={`${title} links`}>
-          {links.map(({ label, href }) => (
-            <a
-              href={href}
-              target={isExternal(href) ? '_blank' : undefined}
-              rel={isExternal(href) ? 'noreferrer' : undefined}
-              data-astro-reload={requiresDocumentNavigation(href) ? '' : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </div>
-      )
-    }
   </div>
 </article>
+<style>
+  .work-row { display: grid; grid-template-columns: minmax(15rem,28%) minmax(0,1fr); gap: clamp(1.6rem,4vw,3.6rem); padding: 2.5rem 0; align-items: start; border-bottom: 1px solid var(--line); }
+  .work-row:last-child { border-bottom: 0; }
+  .work-thumb { display: block; border-radius: var(--radius); aspect-ratio: 1.65; overflow: hidden; background: var(--wash); }
+  .work-description { max-width: 46rem; }
+  .work-description h2 { margin: .58rem 0; font-size: clamp(1.6rem, 2.32vw, 2.12rem); line-height: 1.18; font-weight: 505; text-wrap: pretty; letter-spacing: -.026em; }
+  .work-description h2:lang(zh) { font-size: clamp(1.3rem, 2.1vw,1.78rem); line-height: 1.45; }
+  h2 a:hover { color: var(--accent); }
+  .summary { text-wrap: pretty; }
+  .role { font-size: .91rem; color: var(--muted); margin-top: .5rem; }
+  .role strong { color: inherit; font-weight: 570; }
+  .inline-links { margin-top: .85rem; gap: .5rem 1.2rem; }
+  .inline-links a { color: var(--sea); font-size: .905rem; font-weight: 570; }
+  .inline-links a:hover { color: var(--accent); }
+  @media(max-width:740px) {
+    .work-row { grid-template-columns: 100%; gap: 1.1rem; padding: 2rem 0; }
+    .work-thumb { max-width: 33rem; }
+    .work-description h2 { font-size: 1.68rem; }
+  }
+</style>

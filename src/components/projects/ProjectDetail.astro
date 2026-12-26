@@ -1,81 +1,138 @@
 ---
+import { technicalReports } from '../../data/publications';
 import { profile } from '../../data/profile';
-import { getProject } from '../../data/projects';
+import { getProject, projects } from '../../data/projects';
 import { getProjectContent } from '../../data/projects/contentRegistry';
-import type { ProjectLinkSet } from '../../data/projects/projectSchema';
-import { getCopy, type Lang } from '../../i18n';
+import { projectCover, valueOf } from '../../data/selection';
+import { getCopy, getPath, type Lang } from '../../i18n';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Section from '../ui/Section.astro';
+import Icon from '../ui/Icon.astro';
+import FigureViewer from '../ui/FigureViewer.astro';
 import ProjectContentBlock from './ProjectContentBlock.astro';
+import ProjectArtwork from './ProjectArtwork.astro';
+import ShaderWorkCard from './ShaderWorkCard.astro';
+import { shadertoyWorks } from '../../data/shadertoy';
+import ShaderViewer from './ShaderViewer.astro';
+import '../../styles/pages/project.css';
 
 interface Props { lang: Lang; slug: string }
-const { lang, slug } = Astro.props as Props;
-const t = getCopy(lang);
+const { lang, slug } = Astro.props;
+const zh = lang === 'zh';
+const linkLabels: Record<string,string> = getCopy(lang).projects.labels;
 const project = getProject(slug);
+const cover = projectCover(project, lang);
 const content = getProjectContent(slug);
 const document = content.documents[lang];
-const resolve = (path: string | undefined): any => path?.split('.').reduce<any>((value, key) => value?.[key], document);
-const resolveLink = (key: keyof ProjectLinkSet): string => {
-  const value = project.links[key];
-  return typeof value === 'string' ? value : value?.[lang] ?? '';
+const resolve = (path?: string): string => {
+  const value = path?.split('.').reduce<unknown>((obj,key) => (obj as Record<string,unknown>)?.[key], document);
+  return typeof value === 'string' ? value : '';
 };
-const localizedPaths = {
-  en: typeof project.links.details === 'string' ? project.links.details : project.links.details?.en ?? `/projects/${slug}/`,
-  zh: typeof project.links.details === 'string' ? project.links.details : project.links.details?.zh ?? `/zh/projects/${slug}/`,
-};
-const linkLabels = { ...t.projects.labels, readme: t.projects.labels.readme };
-const isExternal = (href: string) => href.startsWith('http');
-const requiresReload = (href: string) => isExternal(href) || /\.(?:pdf|pptx)(?:$|[?#])/i.test(href);
-const heroCaption = resolve(content.heroCaption) ?? (content.heroCaptionFallback === 'project-title' ? project.title[lang] : project.title[lang]);
-const hasShadertoyGallery = content.sections.some((section) => section.blocks.some((block) => block.type === 'shadertoy-gallery'));
+const localizedPaths = { en: valueOf(project.links.details, 'en'), zh: valueOf(project.links.details, 'zh') };
+const gallery = content.sections.some(section => section.blocks.some(block => block.type === 'shadertoy-gallery'));
+const opener = gallery ? shadertoyWorks.findIndex(work => work.thumbnail === project.cover.src) : -1;
+const sections = content.sections.map((s,i) => ({
+  ...s,
+  id: s.id ?? s.title.split('.').at(-1) ?? 'section-' + i,
+  heading: resolve(s.title),
+  text: s.introSource === 'project-description' ? project.description[lang] : resolve(s.intro),
+}));
+const actions = (content.heroActions ?? []).map(action => {
+  if (action.type === 'email') return { href: 'mailto:' + profile.email, label: zh ? '邮件联系' : 'Email' };
+  if (action.type === 'project-link') return { href: valueOf(project.links[action.link],lang), label: linkLabels[action.label] || action.label };
+  return { href: action.href, label: resolve(action.label) };
+}).filter(a => a.href).sort((a,b) => Number(a.href.startsWith('mailto:')) - Number(b.href.startsWith('mailto:')));
+const list = projects.filter(item => item.isPublic);
+const next = projectCover(list[(list.indexOf(project)+1) % list.length],lang);
+const heading = project.title[lang];
+const reportTitle = technicalReports.find(report => report.projectId === project.id)?.title?.en;
+const caption = resolve(content.heroCaption) || project.cover.alt[lang];
+const back = zh ? '全部项目' : 'All projects';
+const onThisPage = zh ? '目录' : 'On this page';
 ---
-
-<BaseLayout lang={lang} page="projects" title={document.metaTitle} description={document.metaDescription} localizedPaths={localizedPaths}>
-  <article class:list={['project-detail', content.articleClass]}>
-    <header class:list={['project-detail-hero', project.id === 'arts1308' && 'arts-hero']}>
-      <div class="detail-hero-copy reveal-block">
-        <p class="eyebrow" transition:name="page-index">{document.hero.eyebrow}</p>
-        <h1 class="project-detail-title" transition:name={`project-title-${slug}`}>{document.hero.title}</h1>
-        <p class="detail-subtitle wide-subtitle">{document.hero.subtitle}</p>
-        {document.hero.affiliation && <p class="detail-affiliation">{document.hero.affiliation}</p>}
-        <ul class="tag-list expanded-tags detail-tags" aria-label="Project metadata tags">{document.metadata.map((item) => <li>{item}</li>)}</ul>
-        {content.heroActions && <div class="hero-actions detail-actions">
-          {content.heroActions.map((action) => {
-            if (action.type === 'email') return <a class="button button-secondary" href={`mailto:${profile.email}`}>{t.hero.emailAction}</a>;
-            if (action.type === 'anchor') return <a class="button button-secondary" href={action.href}>{resolve(action.label)}</a>;
-            if (action.type === 'external') return <a class="button button-secondary" href={action.href} target="_blank" rel="noreferrer" data-astro-reload>{resolve(action.label)}</a>;
-            const href = resolveLink(action.link);
-            if (!href && action.optional) return null;
-            return href ? <a class="button button-secondary" href={href} target={isExternal(href) ? '_blank' : undefined} rel={isExternal(href) ? 'noreferrer' : undefined} data-astro-reload={requiresReload(href) ? '' : undefined}>{linkLabels[action.label as keyof typeof linkLabels] ?? action.label}</a> : <span class="button button-disabled" aria-disabled="true">{linkLabels[action.label as keyof typeof linkLabels] ?? action.label}: {t.common.comingSoon}</span>;
+<BaseLayout lang={lang} page="projects" title={heading + ' — ' + profile.display[lang].name} description={project.summary[lang]} localizedPaths={localizedPaths}>
+  <article class:list={['project-detail', content.articleClass]} data-project={slug}>
+    <a class="text-link project-back" href={getPath(lang, 'projects') + '#' + project.id}>{back}</a>
+    <header class="project-detail-hero" id={gallery ? "overview" : undefined}>
+      <div>
+        <p class="meta">
+          <span>{cover.course}</span>{cover.year && <span>{cover.year}</span>}<span>{cover.category}</span>
+        </p>
+        <h1 style={'view-transition-name: work-' + project.id}>{heading}</h1>
+        <p class="detail-subtitle">{project.summary[lang]}</p>
+        {gallery && <p class="exhibit-intro">{resolve("overview")}</p>}
+        <div class="detail-actions">
+          {actions.map(({ label, href }) => {
+            const email = href.startsWith('mailto:');
+            const anchor = href.startsWith('#');
+            return <a href={href} target={email || anchor ? undefined : '_blank'} rel={email || anchor ? undefined : 'noreferrer'}>
+              {email && <Icon name="mail" size={17}/>}{label}
+            </a>;
           })}
-        </div>}
+        </div>
       </div>
-      <figure class:list={['detail-hero-figure', content.heroFigureClass, 'reveal-block']}>
-        <img class={content.heroImageClass} src={project.cover.src} alt={project.cover.alt[lang]} loading="eager" transition:name={`project-cover-${slug}`} />
-        <figcaption>{heroCaption}</figcaption>
-      </figure>
+      {opener>=0 ? <ShaderWorkCard hero work={shadertoyWorks[opener]} index={opener+1} lang={lang}/>
+        : <ProjectArtwork lang={lang} project={project} caption={caption} />}
     </header>
 
-    <section class="metadata-grid" aria-label="Project metadata">
-      {document.details.map((item) => <article><span>{item.label}</span><strong>{item.value}</strong></article>)}
-    </section>
-
-    {content.sections.map((section) => (
-      <Section id={section.id} eyebrow={section.eyebrow} title={resolve(section.title)} intro={section.introSource === 'project-description' ? project.description[lang] : resolve(section.intro)}>
-        {section.blocks.map((block) => <ProjectContentBlock block={block} document={document} project={project} lang={lang} linkLabels={linkLabels} />)}
-      </Section>
-    ))}
+    {!gallery && <dl class="project-facts">
+      {document.details.map(item => <div><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+    </dl>}
+    <div class={gallery ? "exhibition" : "project-reading"}>
+      {!gallery && <aside class="project-side">
+        <nav class="project-contents" aria-label={onThisPage}>
+          <p>{onThisPage}</p>
+          <ol>
+            {sections.map(s => <li><a href={'#'+s.id}>{s.heading}</a></li>)}
+          </ol>
+        </nav>
+      </aside>}
+      <div class="project-body">
+        {sections.map(section => (
+          <Section id={section.id} title={section.heading} intro={section.text}>
+            {section.blocks.map(block => <ProjectContentBlock block={block} document={document} project={project} lang={lang} linkLabels={linkLabels} />)}
+          </Section>
+        ))}
+        <details class="project-topics">
+          <summary>{zh ? '课程与关键词' : 'Context & keywords'}</summary>
+          {reportTitle && <p lang="en"><cite>{reportTitle}</cite></p>}
+          {document.hero.affiliation && <p>{document.hero.affiliation}</p>}
+          <p>{document.metadata.join(' · ')}</p>
+          {slug==='si140a' && <p><a href={project.cover.src} class="text-link" target="_blank" rel="noopener">{zh ? '原版项目封面' : 'Original project cover'}</a></p>}
+        </details>
+      </div>
+    </div>
+    <footer class="project-tail">
+      <a class="text-link" href={getPath(lang, 'projects')}>{back}</a>
+      <a class="text-link" href={next.href}>{next.title}</a>
+    </footer>
   </article>
-
-  {hasShadertoyGallery && <script>
-    document.querySelectorAll('details[data-shader-embed]').forEach((details) => {
-      details.addEventListener('toggle', () => {
-        if (!(details instanceof HTMLDetailsElement) || !details.open) return;
-        const iframe = details.querySelector('iframe[data-src]');
-        if (!(iframe instanceof HTMLIFrameElement) || iframe.src) return;
-        const src = iframe.dataset.src;
-        if (src) iframe.src = src;
-      });
-    });
-  </script>}
+  {gallery ? <ShaderViewer lang={lang}/> : <FigureViewer lang={lang}/>}
 </BaseLayout>
+
+<script>
+  const contents = document.querySelector<HTMLElement>('.project-contents');
+  if (contents) {
+    const links = [...contents.querySelectorAll('a')];
+    const sections = links.map(a => document.getElementById(a.hash.slice(1))!);
+    let previous = -1;
+    let queued = false;
+    const markSection = () => {
+      queued = false;
+      const index = Math.max(0,sections.findLastIndex(s => s.getBoundingClientRect().top <= innerHeight*.32));
+      if (previous !== index) {
+        links[previous]?.removeAttribute('aria-current');
+        links[index]?.setAttribute('aria-current','location');
+        previous = index;
+      }
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(markSection);
+    };
+    addEventListener('scroll',queue,{passive:true});
+    addEventListener('resize',queue);
+    queue();
+  }
+</script>

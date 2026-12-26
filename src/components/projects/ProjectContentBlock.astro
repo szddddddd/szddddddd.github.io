@@ -3,7 +3,11 @@ import type { ProjectContentBlock, ProjectDocument } from '../../data/projects/c
 import type { Project, ProjectLinkSet } from '../../data/projects/projectSchema';
 import type { Lang } from '../../i18n';
 import MathBlock from '../ui/MathBlock.astro';
+import ResearchFigure from './ResearchFigure.astro';
 import ShaderWorkCard from './ShaderWorkCard.astro';
+import SliceComparison from './SliceComparison.astro';
+import MaskStudy from './MaskStudy.astro';
+import RedEnvelopeStudy from './RedEnvelopeStudy.astro';
 import { shadertoyWorks } from '../../data/shadertoy';
 
 interface Props {
@@ -23,11 +27,15 @@ const resolveLink = (key: keyof ProjectLinkSet): string => {
   const value = project.links[key];
   return typeof value === 'string' ? value : value?.[lang] ?? '';
 };
-const requiresReload = (href: string) => href.startsWith('http') || /\.(?:pdf|pptx)(?:$|[?#])/i.test(href);
-const isExternal = (href: string) => href.startsWith('http');
 const figure = block.type === 'figure' && block.item ? resolve(block.item) : undefined;
-const galleryItems = block.type === 'gallery' ? (resolve(block.items) ?? []).slice(block.start ?? 0) : [];
+const galleryItems = block.type === 'gallery'
+  ? (resolve(block.items) ?? []).filter((_:unknown, index:number)=>index >= (block.start ?? 0) && !block.omit?.includes(index))
+  : [];
 ---
+
+{block.type === 'slice-comparison' && <SliceComparison lang={lang}/>}
+{block.type === 'mask-study' && <MaskStudy lang={lang} image={resolve(block.image)} regions={resolve(block.regions)}/>}
+{block.type === 'red-envelope-study' && <RedEnvelopeStudy lang={lang}/>}
 
 {block.type === 'group' && (
   <div class={block.className}>
@@ -50,17 +58,14 @@ const galleryItems = block.type === 'gallery' ? (resolve(block.items) ?? []).sli
 )}
 
 {block.type === 'figure' && (
-  <figure class:list={['detail-figure', block.className]}>
-    <img src={figure?.src ?? block.src} alt={figure?.alt ?? resolve(block.alt)} loading="lazy" />
-    <figcaption>{figure?.caption ?? resolve(block.caption)}</figcaption>
-  </figure>
+  <ResearchFigure class={block.className} src={figure?.src ?? block.src} alt={figure?.alt ?? resolve(block.alt)} caption={figure?.caption ?? resolve(block.caption)} />
 )}
 
 {block.type === 'card-grid' && (
   <div class={block.className ?? 'method-grid'}>
+    {block.label && <p class="panel-label">{resolve(block.label)}</p>}
     {(resolve(block.items) ?? []).map((card: { title: string; items: readonly string[] }) => (
       <article class={block.cardClassName ?? 'method-card'}>
-        {block.label && <p class="panel-label">{resolve(block.label)}</p>}
         <h3>{card.title}</h3>
         <ul class="interest-list compact-interest-list">{card.items.map((item) => <li>{item}</li>)}</ul>
       </article>
@@ -69,7 +74,7 @@ const galleryItems = block.type === 'gallery' ? (resolve(block.items) ?? []).sli
 )}
 
 {block.type === 'metric-cards' && (
-  <div class:list={['metric-cards', block.className]} aria-label={resolve(block.ariaLabel)}>
+  <div class:list={['metric-cards', block.className]} role="group" aria-label={resolve(block.ariaLabel)}>
     {(resolve(block.items) ?? []).map((item: { label: string; value: string; note?: string }) => (
       <article><span>{item.label}</span><strong>{item.value}</strong>{item.note && <p>{item.note}</p>}</article>
     ))}
@@ -77,25 +82,20 @@ const galleryItems = block.type === 'gallery' ? (resolve(block.items) ?? []).sli
 )}
 
 {block.type === 'metric-table' && (
-  <div class="metric-table" role="table" aria-label={block.ariaLabel}>
-    <div class:list={['metric-row', block.className, 'metric-head']} role="row">
-      {(resolve(block.columns) ?? []).map((column: string) => <span role="columnheader">{column}</span>)}
-    </div>
-    {(resolve(block.rows) ?? []).map((row: readonly string[]) => (
-      <div class:list={['metric-row', block.className]} role="row">
-        {row.map((cell, index) => <span role="cell" class:list={{ 'metric-model': index === 0 }}>{cell}</span>)}
-      </div>
-    ))}
+  <div class="metric-table" role="region" tabindex="0" aria-label={lang === 'zh' ? '实验数据，可横向滚动' : 'Results, scroll horizontally'}>
+    <table aria-label={block.ariaLabel}>
+      <thead><tr>{(resolve(block.columns) ?? []).map((column: string) => <th scope="col">{column}</th>)}</tr></thead>
+      <tbody>{(resolve(block.rows) ?? []).map((row: readonly string[]) => (
+        <tr>{row.map((cell, index) => index === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>)}</tr>
+      ))}</tbody>
+    </table>
   </div>
 )}
 
 {block.type === 'gallery' && (
   <div class:list={['gallery-grid', block.className]}>
-    {galleryItems.map((item: { src: string; alt: string; caption: string }, index: number) => (
-      <figure class:list={['detail-figure', block.figureClassName, project.id === 'si100b' && 'si100b-gallery-card', project.id === 'si100b' && (index === 3 || index === 5) && 'is-contain']}>
-        <img src={item.src} alt={item.alt} loading="lazy" />
-        <figcaption>{item.caption}</figcaption>
-      </figure>
+    {galleryItems.map((item: { src: string; alt: string; caption: string }) => (
+      <ResearchFigure {...item} class={block.figureClassName} />
     ))}
   </div>
 )}
@@ -126,7 +126,7 @@ const galleryItems = block.type === 'gallery' ? (resolve(block.items) ?? []).sli
     <div class="hero-actions detail-actions">
       {block.links.map((key) => {
         const href = resolveLink(key);
-        return href && <a class="button button-secondary" href={href} target={isExternal(href) ? '_blank' : undefined} rel={isExternal(href) ? 'noreferrer' : undefined} data-astro-reload={requiresReload(href) ? '' : undefined}>{linkLabels[key]}</a>;
+        return href && <a href={href} target="_blank" rel="noreferrer">{linkLabels[key]}</a>;
       })}
     </div>
   </div>
@@ -134,6 +134,8 @@ const galleryItems = block.type === 'gallery' ? (resolve(block.items) ?? []).sli
 
 {block.type === 'shadertoy-gallery' && (
   <div class="shader-gallery-grid">
-    {shadertoyWorks.map((work, index) => <ShaderWorkCard work={work} index={index + 1} labels={resolve(block.labels)} />)}
+    {shadertoyWorks.map((work, index) => work.thumbnail !== project.cover.src && (
+      <ShaderWorkCard work={work} index={index + 1} lang={lang}/>
+    ))}
   </div>
 )}

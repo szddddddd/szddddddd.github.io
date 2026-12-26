@@ -1,0 +1,146 @@
+---
+import type { Lang } from '../../i18n';
+import Icon from '../ui/Icon.astro';
+import { shadertoyWorks } from '../../data/shadertoy';
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+---
+<dialog data-shader-viewer aria-labelledby="shader-title">
+  <div class="shader-heading">
+    <span class="counter" aria-hidden="true"></span>
+    <h2 id="shader-title" aria-live="polite"></h2>
+    <button type="button" class="icon-button" aria-label={zh ? '关闭作品' : 'Close artwork'} autofocus><Icon name="close" size={22}/></button>
+  </div>
+  <div class="shader-frame"><img class="still" alt=""/></div>
+  <div class="shader-footer">
+    <button data-play type="button" aria-describedby="shader-notice">
+      <Icon name="play" size={17}/>
+      <span>{zh ? '播放动画' : 'Play shader'}</span>
+      <span hidden>{zh ? '回到静帧' : 'Show still'}</span>
+    </button>
+    <span id="shader-notice">{zh ? '播放需连接 Shadertoy' : 'Playback requires Shadertoy'}</span>
+    <a class="text-link" target="_blank" rel="noreferrer">{zh ? '作品与源码' : 'Source on Shadertoy'}</a>
+  </div>
+  <p class="catalogue"><span data-work-number></span><span>{zh ? '收录时的浏览与点赞' : 'Views and likes at the time of archiving'} <span data-work-stats></span></span></p>
+  <div class="strip" role="group" aria-label={zh ? '切换作品' : 'Choose an artwork'}>
+    {shadertoyWorks.map((work,i)=>
+      <button type="button" aria-label={(i+1)+' · '+work.title} tabindex="-1">
+        <img alt="" src={work.thumbnail} loading="lazy" decoding="async"/>
+      </button>)}
+  </div>
+</dialog>
+<script>
+  import { horizontalDrag } from '../../lib/gestures';
+  const player = document.querySelector<HTMLDialogElement>('[data-shader-viewer]');
+  if (player && 'showModal' in player) {
+    const frame = player.querySelector<HTMLElement>('.shader-frame')!;
+    const still = frame.querySelector('img')!;
+    const link = player.querySelector<HTMLAnchorElement>('a')!;
+    const title = player.querySelector('#shader-title')!;
+    const counter = player.querySelector('.counter')!;
+    const play = player.querySelector<HTMLButtonElement>('[data-play]')!;
+    const [playLabel,stopLabel]=play.querySelectorAll('span');
+    const strip = player.querySelector<HTMLElement>('.strip')!;
+    const previews = Array.from(strip.querySelectorAll('button'));
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-shader-embed]'))
+      .sort((a,b)=>Number(a.dataset.position)-Number(b.dataset.position));
+    let current=0;
+    const stop=()=>{
+      frame.querySelector('iframe')?.remove();
+      still.hidden=false;
+      playLabel.hidden=false;
+      stopLabel.hidden=true;
+    };
+    const center=()=> {
+      const pic=previews[current];
+      strip.scrollLeft=pic.offsetLeft+(pic.clientWidth-strip.clientWidth)/2;
+    };
+    const show=(n:number)=>{
+      stop();
+      current=(n+links.length)%links.length;
+      const source=links[current];
+      link.href=source.href;
+      player.querySelector('[data-work-number]')!.textContent=source.dataset.workId!;
+      player.querySelector('[data-work-stats]')!.textContent=source.dataset.stats!;
+      still.src=source.querySelector('img')!.src;
+      still.alt=title.textContent=source.dataset.shaderTitle!;
+      counter.textContent=(current+1)+' / '+links.length;
+      previews.forEach((button,i)=>{
+        button.setAttribute('aria-pressed',String(i===current));
+        button.tabIndex=i===current ? 0 : -1;
+      });
+      if (player.open) center();
+    };
+    play.addEventListener('click',()=>{
+      if (still.hidden) { stop(); return; }
+      const embed = document.createElement('iframe');
+      embed.allowFullscreen = true;
+      embed.title = still.alt;
+      const url = new URL(links[current].dataset.shaderEmbed!);
+      url.searchParams.set('paused','false');
+      embed.src = url.href;
+      still.hidden=true;
+      playLabel.hidden=true;
+      stopLabel.hidden=false;
+      frame.append(embed);
+    });
+    player.querySelector('.shader-heading button')!.addEventListener('click', () => player.close());
+    player.addEventListener('close',stop);
+    player.addEventListener('click',e => {if (e.target === player) player.close()});
+    player.addEventListener('keydown',e=>{
+      if (e.altKey || e.shiftKey || e.ctrlKey || e.metaKey) return;
+      const steps:Record<string,number>={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:links.length-1};
+      if(!(e.key in steps)) return;
+      e.preventDefault();
+      show(steps[e.key]);
+      if (strip.contains(document.activeElement)) previews[current].focus({preventScroll:true});
+    });
+    horizontalDrag(frame,()=>!still.hidden,step=>show(current+step));
+    previews.forEach((button,index)=>button.addEventListener('click',()=>show(index)));
+    links.forEach((item,index)=>{
+      item.setAttribute('aria-haspopup','dialog');
+      item.addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        show(index);
+        player.showModal();
+        center();
+      });
+    });
+  }
+</script>
+<style>
+  :global(html:has(dialog[data-shader-viewer][open])) { overflow: hidden; }
+  dialog { width: min(65rem,95vw,132dvh); max-width: 96vw; max-height: 96dvh; border: 0; color: var(--ink); background: var(--paper); border-radius: var(--radius); margin: auto; padding: 0; }
+  dialog::backdrop { background: #091310ca; }
+  .shader-heading,.shader-footer { padding: .7rem 1.1rem; display: flex; align-items: center; gap: 1rem; }
+  .counter { color: var(--muted); white-space:nowrap; font-variant-numeric: tabular-nums; font-size: .87rem; }
+  h2 { font-size: clamp(1.1rem,2.4vw,1.58rem); line-height: 1.2; margin:0; overflow-wrap: anywhere; }
+  .shader-heading button, .shader-footer a { margin-left: auto; }
+  .shader-footer { font-size: .89rem; color: var(--muted); flex-wrap: wrap; padding-block: .9rem; }
+  .shader-footer a { color: var(--sea); }
+  .shader-frame { aspect-ratio: 16/9; background: #121212; touch-action: pan-y pinch-zoom; }
+  .shader-frame img, .shader-frame :global(iframe) { width: 100%; height: 100%; display: block; object-fit: contain; border: 0; }
+  .shader-frame { display:grid; grid-template-rows: minmax(0,1fr); }
+  [data-play] { border: 1px solid var(--rule); padding: .38rem .75rem; border-radius: .45rem; display:flex; gap: .35rem; align-items:center; color:var(--ink); font-weight:560; }
+  [data-play]:has(span[hidden]:first-of-type) :global(svg){ display:none; }
+  [data-play]:hover { color: var(--accent); border-color: currentColor; }
+  .catalogue { font: 440 .81rem/1.5 var(--sans); display:flex; gap:1.2rem; justify-content: space-between; padding:0 1rem .55rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .strip { position:relative; padding: .3rem 1rem 1rem; display:flex; gap: .48rem; overflow:auto; overscroll-behavior-inline:contain; scrollbar-width:thin; }
+  .strip button { flex:1 0 3.8rem; border-radius:.24rem; opacity:.62; }
+  .strip button:is(:hover,[aria-pressed=true],:focus-visible) { opacity:1; }
+  .strip button[aria-pressed=true] { box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--accent); }
+  .strip img { display:block; width:100%; aspect-ratio: 16/10; border-radius:inherit; object-fit:cover; }
+  @media(max-width:620px) {
+    .shader-heading,.shader-footer { gap: .55rem; padding-inline:.72rem; }
+    .shader-footer { font-size:.85rem; }
+    #shader-notice { width:100%; order:1; font-size:.79rem; }
+    .strip { padding-inline:.7rem; }
+  }
+  @media(max-height:650px) and (orientation:landscape) {
+    dialog { width:min(96vw,118dvh); }
+    .strip, .catalogue { display:none; }
+    .shader-heading,.shader-footer { padding:.25rem .62rem; gap:.65rem; }
+    #shader-notice { display:none; }
+  }
+</style>

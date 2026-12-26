@@ -1,0 +1,8 @@
+---
+import type { Lang } from '../../i18n';
+import { profile } from '../../data/profile';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const display = profile.display[lang];
+---
+<h1 class="personal-name" id="name"><span>{display.name}</span><span lang={lang === 'en' ? 'zh-CN' : 'en'} class={lang === 'en' ? 'name-seal' : 'roman-name'}>{display.alternateName}</span></h1>

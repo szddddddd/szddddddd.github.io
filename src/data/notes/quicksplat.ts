@@ -3,14 +3,14 @@ import { defineNote } from '../noteSchema';
 export default defineNote({
   id: 'quicksplat-paper-analysis',
   publishedAt: '2025-05-08',
-  format: { en: 'Paper analysis', zh: '论文深度解析' },
+  format: { en: 'Reading note', zh: '论文笔记' },
   title: {
-    en: 'QuickSplat: Fast 3D Surface Reconstruction via Learned Gaussian Initialization',
-    zh: 'QuickSplat：通过学习式高斯初始化加速三维表面重建',
+    en: 'QuickSplat: Learning Where to Place Gaussians',
+    zh: 'QuickSplat：从稀疏点云到三维表面',
   },
   summary: {
-    en: 'An academic reading of QuickSplat, covering learned Gaussian initialization, gradient-aware densification, iterative sparse-UNet optimization, ScanNet++ evidence, code correspondence, and reproducibility limits.',
-    zh: '从学习式 Gaussian 初始化、梯度感知 densifier、稀疏 UNet 迭代优化，到 ScanNet++ 证据、源码对应关系与复现边界，系统拆解 QuickSplat。',
+    en: 'A plain wall is a surprisingly hard surface to reconstruct. I follow QuickSplat from a sparse set of camera matches to a denser surface, with a closer look at how rendering gradients guide new Gaussians.',
+    zh: '一面没有花纹的白墙，重建出来却可能是弯的。我从稀疏点云看起，梳理 QuickSplat 怎样利用渲染梯度判断哪里需要补充高斯。',
   },
   topics: {
     en: ['3D reconstruction', 'Gaussian splatting', 'Learned optimization', 'Computer vision'],

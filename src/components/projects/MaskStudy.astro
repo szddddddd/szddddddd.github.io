@@ -1,0 +1,120 @@
+---
+import type { Lang } from '../../i18n';
+interface Props {
+  lang: Lang;
+  regions: readonly {label: string; value: string; note: string}[];
+  image: string;
+}
+const {lang, regions, image} = Astro.props;
+const zh = lang === 'zh';
+const modalities=['T1','T1ce','T2','FLAIR'];
+const tones=['#56d7ba','#f89758','#ffe576'];
+const x=(index:number)=>-(18+592*index);
+const explanation=zh
+  ? '四种对比度下的同一张切片。彩色区域取自报告原图的参考标注，可分别隐藏。'
+  : 'The same slice in four contrasts. Toggle the colored regions to inspect the reference masks from the report.';
+---
+<figure class="mask-study" id="mri-layers">
+  <div class="stack">
+    <fieldset class="modality">
+      <legend class="visually-hidden">{zh ? 'MRI 对比度' : 'MRI contrast'}</legend>
+      {modalities.map((label,i)=>
+        <label>
+          <input class="visually-hidden" type="radio" name="modality" value={label} checked={i===1} />
+          <span>{label}</span>
+        </label>)}
+    </fieldset>
+    <!-- The four 444 px panels and three binary masks share coordinates.
+         Use the intact course figure once, without interpolating new slices. -->
+    <svg class="brain" role="img" aria-label={explanation} viewBox="0 0 444 444">
+      <defs>
+        <image id="mri-grid" href={image} width="2288" height="1602" />
+        {regions.map(({label},i)=>
+          <mask id={'region-'+label} maskUnits="userSpaceOnUse" x="0" y="0" width="444" height="444" mask-type="luminance">
+            <use href="#mri-grid" x={x(i)} y="-1071" />
+          </mask>)}
+      </defs>
+      {modalities.map((modality,i)=>
+        <use class="plane" data-contrast={modality} href="#mri-grid" x={x(i)} y="-56" />)}
+      <g class="masks">
+        {regions.map(({label},i)=>
+          <rect data-region={label} width="444" height="444" fill={tones[i]} mask={'url(#region-'+label+')'} />)}
+      </g>
+    </svg>
+  </div>
+  <div class="mask-controls">
+    <fieldset class="regions">
+      <legend>{zh ? '参考标注' : 'Reference masks'}</legend>
+      {regions.map(({label,value,note},i)=>
+        <label>
+          <input type="checkbox" class="visually-hidden" name={label} checked />
+          <span class="swatch" style={'--dye:'+tones[i]} aria-hidden="true"></span>
+          <span><strong>{label}</strong> {value}<small>{note}</small></span>
+        </label>)}
+    </fieldset>
+    <label class="intensity" hidden>
+      <span>{zh ? '标注不透明度' : 'Mask opacity'}</span>
+      <input type="range" min="0" max="100" value="72"/>
+    </label>
+  </div>
+  <figcaption>{explanation}</figcaption>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('.mask-study').forEach(figure=>{
+    const label=figure.querySelector<HTMLLabelElement>('.intensity')!;
+    const range=label.querySelector('input')!;
+    const update=()=>{
+      figure.style.setProperty('--alpha',String(Number(range.value)*.01));
+      range.setAttribute('aria-valuetext',range.value+'%');
+      range.disabled=!figure.querySelector('.regions input:checked');
+    };
+    range.addEventListener('input',update);
+    figure.querySelectorAll('.regions input').forEach(input=>input.addEventListener('change',update));
+    update();
+    label.hidden=false;
+  });
+</script>
+<style>
+  .mask-study {
+    --alpha:.72; display:grid; grid-template-columns:1.1fr 1fr; align-items:center;
+    gap:.78rem clamp(1.55rem,4.25vw,4rem); margin:2.2rem 0 0; padding:1.25rem 0 1.5rem;
+    border-block:1px solid var(--line); font-size:.965rem; line-height:1.56;
+  }
+  .brain { width:100%; height:auto; aspect-ratio:1; border-radius:var(--radius); background:var(--wash); overflow:hidden; }
+  .plane,.masks rect { opacity:0; transition:opacity .24s var(--ease); }
+  .plane[data-contrast=T1ce] { opacity:1; }
+  .mask-study:has([value=T1]:checked) [data-contrast=T1],
+  .mask-study:has([value=T2]:checked) [data-contrast=T2],
+  .mask-study:has([value=FLAIR]:checked) [data-contrast=FLAIR],
+  .mask-study:has([name=WT]:checked) [data-region=WT],
+  .mask-study:has([name=TC]:checked) [data-region=TC],
+  .mask-study:has([name=ET]:checked) [data-region=ET] { opacity:1; }
+  .mask-study:has(.modality input:not([value=T1ce]):checked) [data-contrast=T1ce] { opacity:0; }
+  .masks { opacity:var(--alpha); }
+  fieldset,legend { min-width:0; margin:0; padding:0; border:0; }
+  label { cursor:pointer; touch-action:manipulation; }
+  input:focus-visible + span { outline:.14rem solid var(--sea); outline-offset:4px; }
+  .modality { display:flex; gap:1rem; align-items:center; justify-content:space-around; padding-bottom:.73rem; }
+  .modality label { display:block; color:var(--muted); padding:.5rem .18rem; }
+  .modality label:hover, .modality input:checked + span { color:var(--sea); }
+  .modality input:checked + span { border-bottom:1.5px solid var(--sea); padding-bottom:.2rem; font-weight:650; }
+  .regions legend { margin-bottom:.65rem; color:var(--ink); font:540 1.58rem/1.36 var(--serif); }
+  .regions label { display:grid; grid-template-columns:1.16rem 1fr; align-items:start; gap:.76rem; padding:.75rem 0; }
+  .regions label + label { border-top:1px solid var(--line); }
+  .regions strong { margin-right:.48rem; color:var(--sea); }
+  .regions small { display:block; color:var(--muted); font-size:.85rem; margin-top:.12rem; }
+  .swatch { width:1.15rem; height:1.15rem; border-radius:.29rem; border:1px solid var(--muted); margin-top:.2rem; display:grid; place-items:center; transition:background-color .2s; }
+  :checked + .swatch { background:var(--dye); border-color:#30353255; }
+  :checked + .swatch:before { content:""; width:.36rem; height:.66rem; border:solid #2d302b; border-width:0 1.8px 1.8px 0; transform:translateY(-.06rem) rotate(45deg); }
+  .regions label:hover .swatch { border-color:var(--ink); }
+  .intensity { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.9rem; margin-top:.9rem; font-size:.9rem; }
+  .intensity input { width:100%; min-width:0; accent-color:var(--sea); cursor:ew-resize; height:2rem; margin:0; }
+  figcaption { grid-column:1/-1; color:var(--muted); font-size:.91rem; }
+  @media(max-width:715px) {
+    .mask-study { display:block; max-width:28rem; margin-inline:auto; }
+    .mask-controls { margin-block:1.12rem; }
+    .regions legend { font-size:1.31rem; margin-bottom:.24rem; }
+    .regions label { padding-block:.53rem; }
+    .intensity { margin-top:.46rem; }
+  }
+</style>

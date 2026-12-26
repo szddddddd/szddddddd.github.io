@@ -1,0 +1,121 @@
+---
+import type { Lang, PageKey } from '../../i18n';
+import { getCopy, getOppositeLang, getPath, primaryRoutes } from '../../i18n';
+import Wordmark from '../ui/Wordmark.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props { lang: Lang; page: PageKey; localizedPaths?: Readonly<Record<Lang, string>> }
+const { lang, page, localizedPaths } = Astro.props;
+const copy = getCopy(lang);
+const other = getOppositeLang(lang);
+const otherPath = localizedPaths?.[other] ?? getPath(other, page);
+const active = page === 'coursework' ? 'projects' : page;
+---
+<header class="site-header" id="top">
+  <div class="wrapper masthead">
+    <Wordmark lang={lang} />
+    <nav class="primary-nav" id="navigation" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
+      {primaryRoutes.map(({ id, label, path }) => (
+        <a href={path[lang]} aria-current={active === id ? localizedPaths ? 'location' : 'page' : undefined}>{label[lang]}</a>
+      ))}
+      <svg aria-hidden="true" class="nav-ink" width="70" height="6" viewBox="0 0 70 6" preserveAspectRatio="none">
+        <path fill="currentColor" d="M1 4Q19 1 60 1L69 2.3Q46 2.1 23 4Q12 5 -1 5Z"/>
+      </svg>
+    </nav>
+    <div class="utilities">
+      <a href={otherPath} class="locale" hreflang={getCopy(other).htmlLang} lang={getCopy(other).htmlLang} aria-label={copy.switchLabel}>
+        {lang === 'zh' ? 'EN' : '中文'}
+      </a>
+      <span class="utility-divider" aria-hidden="true"></span>
+      <button class="icon-button theme-toggle" data-theme-switch
+        data-dark={copy.common.themeToggle.switchToDark} data-light={copy.common.themeToggle.switchToLight}
+        type="button" aria-label={copy.common.themeToggle.switchToDark}>
+        <Icon name="moon" size={19}/><Icon name="sun" size={20}/>
+      </button>
+      <button class="icon-button menu-trigger" aria-expanded="false" aria-controls="navigation" aria-label={lang === 'en' ? 'Menu' : '导航菜单'} type="button">
+        <Icon name="menu" size={21}/><Icon name="close" size={21}/>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const theme = document.querySelector<HTMLButtonElement>('[data-theme-switch]')!;
+  function syncTheme() {
+    const dark = root.dataset.theme === 'dark';
+    const label = dark ? theme.dataset.light! : theme.dataset.dark!;
+    theme.setAttribute('aria-label', label);
+    theme.title = label;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#18201f' : '#fbfaf6');
+  }
+  syncTheme();
+  theme.addEventListener('click', () => {
+    const change=()=>{
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      syncTheme();
+      try { localStorage.setItem('theme', root.dataset.theme); } catch { /* Preferences are optional. */ }
+    };
+    // Let the paper fade while the island light crosses the horizon.
+    // A second tap during the fade should still take effect.
+    if (!document.startViewTransition || root.dataset.motion!=='enabled' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches || root.hasAttribute('data-dusk')) {
+      change();
+      return;
+    }
+    root.setAttribute('data-dusk','');
+    const transition=document.startViewTransition(change);
+    void transition.finished.finally(()=>root.removeAttribute('data-dusk'));
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === 'theme') {
+      root.dataset.theme = e.newValue === 'dark' ? 'dark' : 'light';
+      syncTheme();
+    }
+  });
+  const trigger = document.querySelector<HTMLButtonElement>('.menu-trigger')!;
+  const header = trigger.closest('header')!;
+  const nav = header.querySelector('nav')!;
+  const ink = nav.querySelector<SVGElement>('.nav-ink')!;
+  const active = nav.querySelector<HTMLElement>('[aria-current]')!;
+  function moveInk(link: HTMLElement = active) {
+    if (!link || nav.clientWidth === 0) return;
+    ink.style.transform = 'translateX(' + link.offsetLeft + 'px) scaleX(' + link.offsetWidth / 70 + ')';
+    nav.setAttribute('data-inked','');
+  }
+  nav.querySelectorAll('a').forEach(link => {
+    link.addEventListener('pointerenter', () => moveInk(link));
+    link.addEventListener('focus', () => moveInk(link));
+  });
+  nav.addEventListener('pointerleave',() => moveInk());
+  nav.addEventListener('focusout',() => moveInk());
+  new ResizeObserver(() => moveInk()).observe(nav);
+  document.fonts.ready.then(() => moveInk());
+  moveInk();
+  const setMenu = (open: boolean) => {
+    trigger.setAttribute('aria-expanded', String(open));
+    header.toggleAttribute('data-open', open);
+  };
+  trigger.addEventListener('click', () => {
+    setMenu(!header.hasAttribute('data-open'));
+    if (header.hasAttribute('data-open')) nav.querySelector('a')?.focus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && header.hasAttribute('data-open')) {
+      setMenu(false);
+      trigger.focus();
+    }
+  });
+  function closeOutside(event: Event) {
+    if (header.hasAttribute('data-open') && !header.contains(event.target as Node)) setMenu(false);
+  }
+  document.addEventListener('pointerdown', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  nav.addEventListener('click', () => setMenu(false));
+  window.addEventListener('pageshow', () => {
+    setMenu(false);
+    moveInk();
+    try { root.dataset.theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'; } catch {}
+    syncTheme();
+  });
+</script>

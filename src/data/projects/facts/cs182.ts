@@ -8,26 +8,22 @@ export default defineProject({
   featured: true,
   isPublic: true,
   title: {
-    en: 'MOF3R: Mask-Guided 3D Product Reconstruction',
-    zh: 'MOF3R：基于 SAM2 与 3DGS 的 Mask-Guided 三维商品重建',
+    en: 'MOF3R for 3D Object Reconstruction',
+    zh: 'MOF3R 三维物体重建',
   },
   type: {
     en: 'Course Project',
     zh: '课程项目',
   },
-  course: 'CS182: Introduction to Machine Learning',
+  course: { en: 'CS182 · Introduction to Machine Learning', zh: 'CS182 机器学习导论' },
   year: '2026',
   description: {
-    en:
-      'A CS182 course project for object-centric 3D reconstruction using SAM2-guided masks, 3D Gaussian Splatting, and geometry-aware Gaussian pruning.',
-    zh:
-      'CS182《机器学习引论》课程项目，使用 SAM2 前景分割、3D Gaussian Splatting 与几何感知 Gaussian pruning 进行物体中心三维重建。',
+    en: 'We isolated each object with SAM2, trained a Gaussian splatting model on the masked views and used geometry to remove outlying Gaussians.',
+    zh: '我们用 SAM2 标记视频中的物体，在前景掩码的引导下训练三维高斯泼溅模型，再根据几何关系去掉离群的高斯点。',
   },
   summary: {
-    en:
-      'A CS182 course project for object-centric 3D reconstruction using SAM2-guided masks, 3D Gaussian Splatting, and geometry-aware Gaussian pruning.',
-    zh:
-      'CS182《机器学习引论》课程项目，使用 SAM2 前景分割、3D Gaussian Splatting 与几何感知 Gaussian pruning 进行物体中心三维重建。',
+    en: 'As the camera moves around a toy bear, stray points appear in the space around it. We used SAM2 masks and pruned the 3D Gaussians to keep the bear in focus.',
+    zh: '镜头绕着玩具熊转一圈，重建结果里却多了许多悬空的点。我们先用 SAM2 把小熊从背景里分出来，再从三维空间里剔除多余的高斯点。',
   },
   categories: ['3d-vision', 'coursework'],
   displayTags: [
@@ -42,7 +38,7 @@ export default defineProject({
     src: '/projects/cs182/MOF3R_overview.png',
     alt: {
       en: 'MOF3R pipeline showing SAM2 masks, mask-guided Gaussian Splatting, and geometry-aware pruning.',
-      zh: 'MOF3R 流程图，包含 SAM2 掩码、掩码引导的高斯泼溅训练与几何感知 pruning。',
+      zh: 'MOF3R 流程图，包含 SAM2 掩码、掩码引导的高斯泼溅训练与几何剪枝。',
     },
   },
   spatialAccent: '#8b7cff',

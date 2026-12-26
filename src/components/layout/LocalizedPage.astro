@@ -1,6 +1,6 @@
 ---
 import type { Lang, PageKey } from '../../i18n';
-import { getCopy, getPath } from '../../i18n';
+import { getCopy } from '../../i18n';
 import { profile } from '../../data/profile';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AboutPage from '../pages/AboutPage.astro';
@@ -9,63 +9,18 @@ import HumanitiesPage from '../pages/HumanitiesPage.astro';
 import NotesPage from '../pages/NotesPage.astro';
 import ProjectsPage from '../pages/ProjectsPage.astro';
 import PublicationsPage from '../pages/PublicationsPage.astro';
-import Section from '../ui/Section.astro';
 
-interface Props {
-  lang: Lang;
-  page: PageKey;
-}
-
-const { lang, page } = Astro.props as Props;
+interface Props { lang: Lang; page: PageKey }
+const { lang, page } = Astro.props;
 const t = getCopy(lang);
-const display = profile.display[lang];
-
-const titles: Record<PageKey, string> = {
-  home: t.meta.siteTitle,
-  about: `${t.nav.about} — ${display.name}`,
-  projects: `${t.nav.projects} — ${display.name}`,
-  publications: t.publications.pageTitle,
-  humanities: t.humanities.pageTitle,
-  coursework: `${t.nav.coursework} — ${display.name}`,
-  notes: t.notes.pageTitle,
-};
-
-const descriptions: Record<PageKey, string> = {
-  home: t.meta.description,
-  about: t.about.intro,
-  projects: t.projects.fullIntro,
-  publications: t.publications.intro,
-  humanities: t.humanities.intro,
-  coursework: t.coursework.intro,
-  notes: t.notes.intro,
-};
+const title = page === 'home' ? t.meta.siteTitle : t.nav[page] + ' — ' + profile.display[lang].name;
+const description = page === 'home' ? t.meta.description : t.meta.pages[page];
 ---
-
-<BaseLayout lang={lang} page={page} title={titles[page]} description={descriptions[page]}>
+<BaseLayout lang={lang} page={page} title={title} description={description}>
   {page === 'home' && <HomePage lang={lang} />}
   {page === 'about' && <AboutPage lang={lang} />}
-  {page === 'projects' && <ProjectsPage lang={lang} />}
+  {(page === 'projects' || page === 'coursework') && <ProjectsPage lang={lang} coursework={page === 'coursework'} />}
   {page === 'publications' && <PublicationsPage lang={lang} />}
   {page === 'humanities' && <HumanitiesPage lang={lang} />}
   {page === 'notes' && <NotesPage lang={lang} />}
-
-  {
-    page === 'coursework' && (
-      <div class="page-stack">
-        <section class="page-hero page-hero-compact">
-          <p class="eyebrow">02 / {t.nav.projects}</p>
-          <h1>{t.coursework.pageTitle}</h1>
-          <p>{t.coursework.mergedIntro}</p>
-        </section>
-
-        <Section>
-          <div class="coursework-merged-notice">
-            <p class="panel-label">{t.coursework.mergedTitle}</p>
-            <p>{t.coursework.mergedIntro}</p>
-            <a class="text-link" href={getPath(lang, 'projects')}>{t.coursework.viewProjects}</a>
-          </div>
-        </Section>
-      </div>
-    )
-  }
 </BaseLayout>

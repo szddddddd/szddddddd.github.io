@@ -3,14 +3,14 @@ import { defineNote } from '../noteSchema';
 export default defineNote({
   id: 'gaussiangpt-paper-analysis',
   publishedAt: '2026-03-27',
-  format: { en: 'Paper analysis', zh: '论文深度解析' },
+  format: { en: 'Reading note', zh: '论文笔记' },
   title: {
-    en: 'GaussianGPT: Autoregressive 3D Gaussian Scene Generation',
-    zh: 'GaussianGPT：面向自回归 3D Gaussian 场景生成的系统解析',
+    en: 'GaussianGPT and the Order of a Scene',
+    zh: 'GaussianGPT：三维场景的生成顺序',
   },
   summary: {
-    en: 'An academic reading of GaussianGPT, connecting sparse LFQ compression, position-feature tokenization, 3D RoPE, causal sampling, scene completion, outpainting, source code, and reproducibility limits.',
-    zh: '从稀疏 LFQ 压缩、位置/特征 token 化与 3D RoPE，到因果采样、场景补全、外推、源码对应和复现边界，系统拆解 GaussianGPT。',
+    en: 'A language model knows which word comes next. A cloud of 3D Gaussians has no such obvious order. These notes trace how GaussianGPT encodes positions and features, then fills in a scene one token at a time.',
+    zh: '句子里有前后相邻的词，三维高斯却没有天然的先后顺序。这篇笔记追踪 GaussianGPT 如何编码位置和特征，再逐个生成场景中的元素。',
   },
   topics: {
     en: ['3D Gaussian Splatting', 'Autoregressive generation', 'Scene synthesis', 'Transformers'],
@@ -18,11 +18,11 @@ export default defineNote({
   },
   versions: [
     {
-      label: { en: 'Academic analysis', zh: '学术解析版' },
-      href: '/paper-analysis/gaussiangpt/index.html',
+      label: { en: 'Method notes', zh: '方法解析' },
+      href: '/paper-analysis/gaussiangpt/',
     },
     {
-      label: { en: 'Complete easy-reading guide', zh: '完整易读版' },
+      label: { en: 'Section by section', zh: '逐节精读' },
       href: '/paper-analysis/gaussiangpt/easyreading/',
     },
   ],

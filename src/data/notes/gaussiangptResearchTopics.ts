@@ -5,12 +5,12 @@ export default defineNote({
   publishedAt: '2026-07-17',
   format: { en: 'Research roadmap', zh: '研究路线图' },
   title: {
-    en: 'GaussianGPT Research Roadmap: 12 Publishable Directions',
-    zh: 'GaussianGPT 改进路线图：12 个可发表方向',
+    en: 'GaussianGPT: 12 Directions for Scene Generation',
+    zh: 'GaussianGPT：三维场景生成的 12 个研究方向',
   },
   summary: {
-    en: 'A paper- and code-grounded roadmap with twelve deduplicated ideas, recent-literature novelty checks, reviewer-risk analysis, a refined top proposal, and a claim-driven experiment plan. No GPU experiment was run.',
-    zh: '结合 GaussianGPT 论文与官方代码，给出 12 个机械去重候选、近期文献查新、审稿风险、Top 1 精炼方案与 claim-driven 实验计划；本轮未运行 GPU 实验。',
+    en: 'What happens when the origin of a generation window moves? I compare twelve ideas against the literature and lay out a test for seams between windows. The GPU experiments are still at the planning stage.',
+    zh: '移动生成窗口的坐标原点，会影响两个窗口之间的接缝吗？我对照论文和代码整理出 12 个方向，选出一个问题设计验证方案。目前尚未运行 GPU 实验。',
   },
   topics: {
     en: ['3D Gaussian Splatting', 'GaussianGPT', 'Autoregressive generation', 'Research ideas', 'Experiment planning'],
@@ -18,15 +18,15 @@ export default defineNote({
   },
   versions: [
     {
-      label: { en: 'Full idea report', zh: '完整候选报告' },
+      label: { en: 'Research ideas', zh: '选题比较' },
       href: '/paper-analysis/gaussiangpt-research-topics/report/',
     },
     {
-      label: { en: 'Refined top proposal', zh: 'Top 1 精炼方案' },
+      label: { en: 'Proposal', zh: '研究方案' },
       href: '/paper-analysis/gaussiangpt-research-topics/proposal/',
     },
     {
-      label: { en: 'Experiment roadmap', zh: '实验路线图' },
+      label: { en: 'Experiment plan', zh: '实验计划' },
       href: '/paper-analysis/gaussiangpt-research-topics/experiment-plan/',
     },
   ],

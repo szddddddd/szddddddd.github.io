@@ -34,27 +34,27 @@ const enSource = {
       report: 'Report',
     },
     sections: {
-      overview: 'Overview',
-      gameplay: 'Gameplay Design',
-      systems: 'Implementation Design',
-      reportDesign: 'Design Notes',
-      contribution: 'My Contribution',
-      gallery: 'Visual Gallery',
+      overview: 'Fifteen rooms',
+      gameplay: 'Playing a round',
+      systems: 'Building the map',
+      reportDesign: 'Characters and game logic',
+      contribution: 'My contribution',
+      gallery: 'Screenshots',
     },
     cover: {
       alt: 'Cropped gameplay cover showing the GURDY boss encounter.',
-      caption: 'Optimized cover: centered boss-room gameplay crop used across the project cards and detail page.',
+      caption: 'The final encounter in the boss room.',
     },
     overview:
-      'SAVE MY LINEAR ALGEBRA is the final project for SI100B: Introduction to Information Science and Technology. The game is a Pygame roguelike prototype inspired by The Binding of Isaac: the player controls Isaac, shoots tears, plants bombs, clears monsters, collects rewards, talks to NPCs, and ultimately defeats the boss. Isaac has limited health, so the game ends when HP reaches zero.',
+      'Our SI100B final project was a 2D roguelike in Pygame. You start in a small room with limited health. The map branches out from there, and only one room on its fourth level contains the boss.',
     overviewBullets: [
-      'The work is presented as a SI100B course final project rather than a commercial game.',
-      'The game prototype and visual materials are explicitly inspired by The Binding of Isaac.',
-      'Core play combines room exploration, shooting, bomb placement, monster clearing, NPC rewards, and a final boss fight.',
-      'The report authors are listed as 潘佑邦, 宋梓冬, and 吴俊阳.',
+
+      'The prototype and its visual assets draw on The Binding of Isaac.',
+      'Explore the rooms, shoot, place bombs and talk to the characters you meet. Lose the last heart and the run ends.',
+      '潘佑邦, 宋梓冬 and 吴俊阳 wrote the report together.',
     ],
     gameplayIntro:
-      'The player loop is organized around room exploration and combat: Isaac starts from StartRoom, learns the controls, enters reward or combat rooms, unlocks doors by clearing enemies, and follows the boss-room hint toward the final encounter.',
+      'StartRoom introduces the controls. In a combat room the doors lock until you clear the enemies. A hint in the corner points toward the final fight.',
     gameplayCards: [
       {
         title: 'Player control',
@@ -82,7 +82,7 @@ const enSource = {
       },
     ],
     systemIntro:
-      'The implementation covers room scenes, door logic, obstacles, camera-like transitions, character behavior, a binary-tree map structure, collision handling, resource UI, NPC decision logic, menu scenes, and audio feedback.',
+      'Each room knows its neighbors. Crossing a doorway moves the camera to the next room, where the game checks collisions against a different arrangement of obstacles.',
     systemCards: [
       {
         title: 'Scenes, doors, and transitions',
@@ -118,7 +118,7 @@ const enSource = {
       },
     ],
     reportIntro:
-      'The project design includes scenes, doors, obstacles, collisions, character logic, NPC dialogue, resources, UI, menu animation, BGM, and hidden effects.',
+      'The same room can play out differently depending on the enemies, the items you carry and what you say to the merchant. Menus, background music and small animations mark changes in the game.',
     reportCards: [
       {
         title: 'Character and boss design',
@@ -154,40 +154,40 @@ const enSource = {
       },
     ],
     contributionIntro:
-      'My contribution focused on enemy logic, game management, animations, UI/scenes, and README documentation as part of the team project.',
+      'I worked on enemy behavior, managed the game state and made animations. I also helped with the interface and room scenes, and wrote the README.',
     contributionBullets: ['Enemies.py', 'GameManager.py', 'Animations', 'UI / Scenes', 'README.md'],
     galleryIntro:
-      'Selected in-game screenshots and design diagrams from the project materials are shown below.',
+      'Four views from the course report show the menu, a combat room, a conversation with the merchant and the inventory.',
     gallery: [
       {
         src: '/projects/si100b/report-main-menu.png',
         alt: 'Screenshot of the animated start menu.',
-        caption: 'Project screenshot: animated main menu scene.',
+        caption: 'Animated main menu scene.',
       },
       {
         src: '/projects/si100b/report-boss-room.png',
         alt: 'Screenshot of the GURDY boss room with health UI and boss-room hint.',
-        caption: 'Project screenshot: GURDY boss encounter with health, resources, and boss-room hint.',
+        caption: 'GURDY boss encounter with health, resources, and boss-room hint.',
       },
       {
         src: '/projects/si100b/report-obstacle-room.png',
         alt: 'Screenshot showing room obstacles and combat-room layout.',
-        caption: 'Project screenshot: combat room with randomized obstacle layout.',
+        caption: 'Combat room with randomized obstacle layout.',
       },
       {
         src: '/projects/si100b/report-map-generation.png',
         alt: 'Diagram of the binary-tree room generation structure.',
-        caption: 'Design diagram: binary-tree room structure from Start Room to Boss Room.',
+        caption: 'Binary-tree room structure from Start Room to Boss Room.',
       },
       {
         src: '/projects/si100b/report-npc-chat.png',
         alt: 'Screenshot of the NPC dialogue interface.',
-        caption: 'Project screenshot: NPC dialogue and merchant decision interface.',
+        caption: 'NPC dialogue and merchant decision interface.',
       },
       {
         src: '/projects/si100b/report-ui.png',
         alt: 'Screenshot of the health, coin, attack, and bomb UI.',
-        caption: 'Project screenshot: resource UI for health, coin, attack, and bomb state.',
+        caption: 'Resource UI for health, coin, attack, and bomb state.',
       },
     ],
   } as const;
@@ -224,33 +224,33 @@ const zhSource = {
       report: '报告',
     },
     sections: {
-      overview: '项目概述',
-      gameplay: '玩法设计',
-      systems: '实现设计',
-      reportDesign: '设计补充',
+      overview: '十五个房间',
+      gameplay: '怎么玩',
+      systems: '地图、房门与碰撞',
+      reportDesign: '角色与游戏逻辑',
       contribution: '我的贡献',
-      gallery: '视觉展示',
+      gallery: '游戏截图',
     },
     cover: {
       alt: '裁切后的 GURDY Boss 房游戏封面图。',
-      caption: '优化后的封面：居中的 Boss 房游戏画面裁切，用于项目卡片和详情页。',
+      caption: '进入首领房间，迎接最后一场战斗。',
     },
     overview:
-      'SAVE MY LINEAR ALGEBRA 是 SI100B: Introduction to Information Science and Technology 的期末项目。该项目是一个使用 Pygame 实现、受《以撒的结合》启发的 2D Roguelike 原型：玩家操纵 Isaac 发射子弹、放置炸弹、击杀怪物、获取奖励、与 NPC 对话，并最终击败 Boss。Isaac 的血量有限，血量清零时游戏结束。',
+      '这是我们在 SI100B 课上用 Pygame 做的二维地牢游戏。玩家从一个小房间出发，地图像树枝一样向外展开，走到第四层才有机会遇到最终首领。',
     overviewBullets: [
-      '该项目定位为 SI100B 课程期末项目，而不是商业游戏。',
-      '游戏原型和素材明确来自 / 参考《以撒的结合》。',
-      '核心玩法包括房间探索、射击、放置炸弹、清理怪物、NPC 奖励和最终 Boss 战。',
-      '报告作者列为潘佑邦、宋梓冬和吴俊阳。',
+
+      '游戏原型和美术素材参考了《以撒的结合》。',
+      '玩家操纵 Isaac 探索房间、射击、放置炸弹，也能和 NPC 交谈获取奖励。生命值归零时，这一轮就结束了。',
+      '潘佑邦、宋梓冬、吴俊阳共同撰写了期末报告。',
     ],
     gameplayIntro:
-      '玩家循环围绕房间探索与战斗展开：Isaac 从 StartRoom 出生并学习操作，随后进入奖励房或战斗房，清理敌人后解锁房门，并根据 Boss 房间提示前往最终战斗。',
+      '起始房间用来熟悉操作。走进战斗房，身后的门就关上了，清空房里的敌人才能继续前进。右上角的提示会指向最终首领所在的方向。',
     gameplayCards: [
       {
         title: '角色控制',
         items: [
-          'W、A、S、D 控制 Isaac 移动，并通过移动向量支持斜向移动。',
-          '方向键控制 Isaac 向不同方向发射 tear，子弹攻击力和形态可以在游戏中增强。',
+          '按 W、A、S、D 移动，同时按下两个相邻方向的字母键可以斜着走。',
+          '用方向键向不同方向发射泪弹。途中获得的道具可以改变泪弹的形态和威力。',
           'LShift 用于加速移动，E 键放置炸弹；炸弹可以伤害敌人，也可能误伤 Isaac。',
         ],
       },
@@ -272,7 +272,7 @@ const zhSource = {
       },
     ],
     systemIntro:
-      '实现内容覆盖房间场景、房门逻辑、障碍物、场景切换、角色行为、二叉树地图结构、碰撞处理、资源 UI、NPC 决策、菜单场景和音效反馈等细节。',
+      '每个房间都保存着通往相邻房间的路径。玩家穿过门时，镜头跟着移动，下一间房的障碍物布局也随之改变。',
     systemCards: [
       {
         title: '场景、房门与转场',
@@ -301,14 +301,14 @@ const zhSource = {
       {
         title: 'NPC、资源与反馈',
         items: [
-          'Trainer 提出数学问题，并可能回复血量或强化攻击方式。',
+          'Trainer 会出数学题，答题后有机会恢复生命值或强化攻击。',
           'Merchant 可用金币或 HP 交换治疗、炸弹、攻击力和攻击速度加成。',
           '生命、金币、攻击、炸弹和 Boss 房间提示会在 UI 中实时更新，动作会触发动画和音效。',
         ],
       },
     ],
     reportIntro:
-      '项目设计包括场景、房门、障碍物、碰撞、角色逻辑、NPC 对话、资源、UI、菜单动画、BGM 和隐藏效果等内容。',
+      '同一个房间里，敌人的行动、身上的道具，以及你对商人说的话，都会影响接下来发生的事。菜单动画、背景音乐和小彩蛋也跟着场景变化。',
     reportCards: [
       {
         title: '角色与 Boss 设计',
@@ -344,40 +344,40 @@ const zhSource = {
       },
     ],
     contributionIntro:
-      '作为团队项目的一部分，我的贡献主要集中在敌人逻辑、游戏管理、动画、UI / 场景以及 README 文档整理。',
+      '我负责敌人的行为逻辑、游戏状态管理和动画，也参与了界面与房间场景的制作，整理了 README。',
     contributionBullets: ['Enemies.py', 'GameManager.py', 'Animations', 'UI / Scenes', 'README.md'],
     galleryIntro:
-      '下方展示项目材料中的游戏截图和设计示意图。',
+      '课程报告里的四张截图分别记录了主菜单、战斗房、商人对话和资源栏。',
     gallery: [
       {
         src: '/projects/si100b/report-main-menu.png',
         alt: '动画主菜单截图。',
-        caption: '项目截图：动画主菜单场景。',
+        caption: '动画主菜单场景。',
       },
       {
         src: '/projects/si100b/report-boss-room.png',
         alt: 'GURDY Boss 房截图，包含生命 UI 和 Boss 房间提示。',
-        caption: '项目截图：GURDY Boss 战，包含生命、资源和 Boss 房间提示。',
+        caption: 'GURDY Boss 战，包含生命、资源和 Boss 房间提示。',
       },
       {
         src: '/projects/si100b/report-obstacle-room.png',
         alt: '展示房间障碍物和战斗房布局的截图。',
-        caption: '项目截图：包含随机障碍物布局的战斗房。',
+        caption: '包含随机障碍物布局的战斗房。',
       },
       {
         src: '/projects/si100b/report-map-generation.png',
         alt: '展示二叉树房间生成结构的示意图。',
-        caption: '设计示意图：从 Start Room 到 Boss Room 的二叉树房间结构。',
+        caption: '从 Start Room 到 Boss Room 的二叉树房间结构。',
       },
       {
         src: '/projects/si100b/report-npc-chat.png',
         alt: 'NPC 对话界面截图。',
-        caption: '项目截图：NPC 对话与 Merchant 决策界面。',
+        caption: 'NPC 对话与 Merchant 决策界面。',
       },
       {
         src: '/projects/si100b/report-ui.png',
         alt: '生命、金币、攻击和炸弹资源 UI 截图。',
-        caption: '项目截图：生命、金币、攻击和炸弹资源 UI。',
+        caption: '生命、金币、攻击和炸弹资源 UI。',
       },
     ],
   } as const;
@@ -392,7 +392,6 @@ export default defineProjectContent({
     en: {
       ...enSource,
 
-
       details: [
     { label: enSource.labels.course, value: 'SI100B: Introduction to Information Science and Technology' },
     { label: enSource.labels.type, value: 'Course Project / Game Development' }, { label: enSource.labels.term, value: '2024' },
@@ -402,7 +401,6 @@ export default defineProjectContent({
     zh: {
       ...zhSource,
 
-
       details: [
     { label: zhSource.labels.course, value: 'SI100B 信息科学技术导论' },
     { label: zhSource.labels.type, value: '课程项目 / 游戏开发' }, { label: zhSource.labels.term, value: '2024' },
@@ -411,11 +409,11 @@ export default defineProjectContent({
     },
   },
   sections: [
-    { title: 'sections.overview', eyebrow: 'SI100B', intro: 'overview', blocks: [{ type: 'group', className: 'detail-two-column', blocks: [{ type: 'bullet-panel', items: 'overviewBullets', label: 'labels.summary' }, { type: 'figure', item: 'gallery.1', className: 'compact-figure si100b-asset-figure' }] }] },
-    { title: 'sections.gameplay', intro: 'gameplayIntro', blocks: [{ type: 'card-grid', items: 'gameplayCards', label: 'labels.gameplay' }] },
-    { title: 'sections.systems', intro: 'systemIntro', blocks: [{ type: 'card-grid', items: 'systemCards', label: 'labels.system', className: 'method-grid si100b-system-grid', cardClassName: 'method-card si100b-card' }, { type: 'figure', item: 'gallery.3', className: 'wide-result-figure si100b-asset-figure' }] },
-    { title: 'sections.reportDesign', intro: 'reportIntro', blocks: [{ type: 'card-grid', items: 'reportCards', label: 'labels.report', className: 'method-grid si100b-system-grid', cardClassName: 'method-card si100b-card' }] },
-    { title: 'sections.contribution', intro: 'contributionIntro', blocks: [{ type: 'highlight', items: 'contributionBullets', label: 'labels.contribution' }] },
-    { title: 'sections.gallery', intro: 'galleryIntro', blocks: [{ type: 'gallery', items: 'gallery' }] },
+    { title: 'sections.overview', eyebrow: 'SI100B', intro: 'overview', blocks: [{ type: 'group', className: 'detail-two-column', blocks: [{ type: 'bullet-panel', items: 'overviewBullets' }, { type: 'figure', item: 'gallery.1', className: 'compact-figure si100b-asset-figure' }] }] },
+    { title: 'sections.gameplay', intro: 'gameplayIntro', blocks: [{ type: 'card-grid', items: 'gameplayCards' }] },
+    { title: 'sections.systems', intro: 'systemIntro', blocks: [{ type: 'card-grid', items: 'systemCards', className: 'method-grid si100b-system-grid', cardClassName: 'method-card si100b-card' }, { type: 'figure', item: 'gallery.3', className: 'wide-result-figure si100b-asset-figure' }] },
+    { title: 'sections.reportDesign', intro: 'reportIntro', blocks: [{ type: 'card-grid', items: 'reportCards', className: 'method-grid si100b-system-grid', cardClassName: 'method-card si100b-card' }] },
+    { title: 'sections.contribution', intro: 'contributionIntro', blocks: [{ type: 'highlight', items: 'contributionBullets' }] },
+    { title: 'sections.gallery', intro: 'galleryIntro', blocks: [{ type: 'gallery', items: 'gallery', omit: [1,3] }] },
   ],
 });

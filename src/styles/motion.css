@@ -1,0 +1,72 @@
+/* Shared covers and titles move between the shelf and the reading view.
+   Native navigation, URLs, and the back/forward cache remain intact. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .masthead { view-transition-name: masthead; }
+  ::view-transition-group(*) { animation-duration: .36s; animation-timing-function: cubic-bezier(.22,.73,.27,1); }
+  ::view-transition-old(root) { animation: turn-out .13s ease-in both; }
+  ::view-transition-new(root) { animation: turn-in .24s .045s var(--ease) both; }
+  @keyframes turn-out { to { opacity: 0; } }
+  @keyframes turn-in { from { opacity: 0; transform: translateY(5px); } }
+  /* In-page theme changes share a single snapshot. Keep the full canvas
+     live underneath it, including during the last part of the sunset. */
+  html[data-dusk] body * { view-transition-name: none !important; }
+  html[data-dusk]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html[data-dusk]::view-transition-old(root) {
+    z-index: 1; mix-blend-mode: normal; animation: turn-out .5s ease-in-out both;
+  }
+  @supports (mask-image: linear-gradient(76deg, black, transparent)) {
+    html[data-dusk]::view-transition-old(root) {
+      mask-image: linear-gradient(79deg, black 40%, transparent 60%);
+      mask-size: 320% 100%;
+      mask-repeat: no-repeat;
+      animation: evening-light .65s cubic-bezier(.44,.08,.45,.96) both;
+    }
+    @keyframes evening-light {
+      from { mask-position: 0% 0; }
+      to { mask-position: 100% 0; }
+    }
+  }
+  html[data-dusk] .theme-toggle svg { animation: light-turn .55s var(--ease) both; }
+  @keyframes light-turn { from { transform: rotate(-38deg) scale(.8); } }
+  html[data-motion="reduced"]::view-transition-group(*),
+  html[data-motion="reduced"]::view-transition-new(*),
+  html[data-motion="reduced"]::view-transition-old(*) { animation: none; }
+}
+.nav-ink { display: none; }
+@media (min-width: 781px) {
+  .primary-nav[data-inked] a::after { content: none; }
+  .primary-nav[data-inked] .nav-ink {
+    display: block; pointer-events: none; color: var(--coral); position: absolute;
+    left: 0; bottom: .15rem; transition: transform .36s cubic-bezier(.22,.73,.18,1);
+    transform-origin: left center;
+  }
+}
+.js .site-header[data-open] .primary-nav { animation: show-index .2s var(--ease) both; }
+@keyframes show-index { from { opacity: 0; transform: translateY(-.45rem); } }
+.back-to-port { margin-left: auto; color: var(--sea); display: block; padding-left: .25rem; }
+.footer-boat { transform-origin: 35px 30px; }
+.back-to-port:is(:hover,:focus-visible) .footer-boat { animation: at-anchor 2.6s ease-in-out infinite; }
+@keyframes at-anchor {
+  0%,100% { transform: translate(0,0) rotate(0); }
+  25% { transform: translate(-2px,-1.3px) rotate(-5deg); }
+  65% { transform: translate(2px,-1px) rotate(6deg); }
+}
+.section-cap h2 a:hover { color: var(--sea); }
+.text-link, .inline-links a, .detail-actions a:not(:first-child) {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em;
+  text-decoration-color: color-mix(in srgb, currentColor 32%,transparent); transition: color .22s, text-decoration-color .22s;
+}
+:is(.text-link,.inline-links a,.detail-actions a:not(:first-child)):hover { text-decoration-color: currentColor; }
+.section-cap .text-link { color: var(--sea); font-weight: 505; }
+.section-cap .text-link:hover { color: var(--accent); }
+.contact-links .icon { transition: transform .35s var(--ease); }
+.contact-links a:is(:hover,:focus-visible) .icon { transform: translateY(-2px) rotate(-7deg); }
+a:active { color: var(--accent); }
+button:active:not(:disabled) { scale: .965; }
+@media (max-width: 390px) {
+  html:not(.js) .primary-nav { font-size: .8rem; gap: 0 .7rem; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="enabled"]) *, html:not([data-motion="enabled"]) *::before, html:not([data-motion="enabled"]) *::after { animation: none !important; transition: none !important; }
+}

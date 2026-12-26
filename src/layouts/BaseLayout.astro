@@ -1,89 +1,98 @@
 ---
-import { ClientRouter } from 'astro:transitions';
 import AppShell from '../components/layout/AppShell.astro';
-import { getRouteForPage, type Locale } from '../config/routes';
 import { site } from '../config/site';
 import { profile } from '../data/profile';
 import { getCopy, getPath, type Lang, type PageKey } from '../i18n';
 import '../styles/global.css';
 import '../styles/navigation.css';
-import '../styles/pages/atlas.css';
-import '../styles/pages/glass-atlas.css';
-import '../styles/pages/humanities.css';
-import '../styles/pages/home-viewport.css';
+import '../styles/motion.css';
+import '../styles/print.css';
 
 interface Props {
   lang: Lang;
   page: PageKey;
   title?: string;
   description?: string;
-  localizedPaths?: Readonly<Record<Locale, string>>;
+  localizedPaths?: Readonly<Record<Lang, string>>;
+  cover?: string;
+  monolingual?: boolean;
 }
-
-const { lang, page, title, description, localizedPaths } = Astro.props as Props;
+const { lang, page, title, description, localizedPaths, cover = '/profile/island-card.jpg', monolingual = false } = Astro.props;
 const t = getCopy(lang);
-const route = getRouteForPage(page);
-const canonicalPage = page === 'coursework' ? 'projects' : page;
-const pageTitle = title ?? `${route.label[lang]} | ${profile.display[lang].name}`;
-const pageDescription = description ?? route.description[lang];
+const canonicalPage = page;
+const pageTitle = title ?? t.meta.siteTitle;
+const pageDescription = description ?? t.meta.description;
 const siteUrl = Astro.site ?? new URL(site.url);
-const canonical = new URL(localizedPaths?.[lang] ?? getPath(lang, canonicalPage), siteUrl).toString();
-const alternateEn = new URL(localizedPaths?.en ?? getPath('en', canonicalPage), siteUrl).toString();
-const alternateZh = new URL(localizedPaths?.zh ?? getPath('zh', canonicalPage), siteUrl).toString();
+const localUrl = (locale: Lang) => new URL(localizedPaths?.[locale] ?? getPath(locale, canonicalPage), siteUrl).href;
+const canonical = localUrl(lang);
+const person = {
+  '@context': 'https://schema.org', '@type': 'Person',
+  name: profile.display[lang].name, alternateName: profile.display[lang].alternateName,
+  url: localUrl(lang), sameAs: [profile.githubUrl],
+  affiliation: { '@type': 'CollegeOrUniversity', name: profile.display[lang].university, url: site.school[lang] },
+  knowsAbout: profile.researchInterests,
+};
 ---
-
 <!doctype html>
-<html lang={t.htmlLang} data-theme="dark">
+<html lang={t.htmlLang} data-theme={site.defaultTheme} data-motion="reduced">
   <head>
     <meta charset="utf-8" />
-    <meta name="theme-color" content="#05070b" id="theme-color-meta" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" id="theme-color-meta" content="#fbfaf6" />
     <meta name="description" content={pageDescription} />
+    <meta name="author" content={profile.nameEn} />
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="en" href={alternateEn} />
-    <link rel="alternate" hreflang="zh-CN" href={alternateZh} />
-    <link rel="alternate" hreflang="x-default" href={alternateEn} />
+    {!monolingual && (
+      <>
+        <link rel="alternate" hreflang="en" href={localUrl('en')} />
+        <link rel="alternate" hreflang="zh-CN" href={localUrl('zh')} />
+        <link rel="alternate" hreflang="x-default" href={localUrl('en')} />
+      </>
+    )}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/newsreader/roman.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/dm-sans/roman.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDescription} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={localizedPaths ? 'article' : 'website'} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === 'zh' ? 'zh_CN' : 'en_US'} />
     <meta property="og:site_name" content={t.meta.siteTitle} />
-    <meta name="twitter:card" content="summary" />
-    <meta name="author" content={profile.nameEn} />
+    <meta property="og:image" content={new URL(cover, siteUrl).href} />
+    {cover === '/profile/island-card.jpg' && (
+      <>
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:alt" content={lang === 'zh' ? '宋梓冬与他的三维海岛插画' : 'Song Zidong and his illustrated 3D island'} />
+      </>
+    )}
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{pageTitle}</title>
-    <ClientRouter />
+    {(page === 'home' || page === 'about') && <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />}
     <script is:inline>
       (() => {
-        const darkThemeColor = '#05070b';
-        const lightThemeColor = '#f6f7f4';
+        const root = document.documentElement;
+        let theme, motion;
         try {
-          const storedTheme = localStorage.getItem('theme');
-          const theme = storedTheme === 'light' ? 'light' : 'dark';
-          const storedMotion = localStorage.getItem('motion');
-          const motion = storedMotion === 'on' || (storedMotion !== 'off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-          document.documentElement.dataset.theme = theme;
-          document.documentElement.dataset.motion = motion ? 'enabled' : 'reduced';
-          document.documentElement.style.colorScheme = theme;
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? lightThemeColor : darkThemeColor);
-        } catch {
-          document.documentElement.dataset.theme = 'dark';
-          document.documentElement.dataset.motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'enabled';
-        }
+          theme = localStorage.getItem('theme');
+          motion = localStorage.getItem('motion');
+        } catch {}
+        root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+        const media = matchMedia('(prefers-reduced-motion: reduce)');
+        root.dataset.motion = motion === 'off' || (motion !== 'on' && media.matches) ? 'reduced' : 'enabled';
+        media.addEventListener?.('change', event => {
+          try { if (localStorage.getItem('motion')) return; } catch {}
+          root.dataset.motion = event.matches ? 'reduced' : 'enabled';
+        });
+        root.classList.add('js');
       })();
     </script>
   </head>
-  <body data-page-key={page} data-spatial-route={route.id} style={`--page-accent:${route.accent};`}>
+  <body data-page={page}>
     <a class="skip-link" href="#main-content">{t.common.skipToContent}</a>
     <AppShell lang={lang} page={page} localizedPaths={localizedPaths}>
       <slot />
     </AppShell>
-    <script>
-      import { bootSpatialUI } from '../spatial/core/bootstrap';
-
-      const boot = () => void bootSpatialUI();
-      document.addEventListener('astro:page-load', boot);
-      boot();
-    </script>
   </body>
 </html>

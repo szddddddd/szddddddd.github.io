@@ -3,14 +3,14 @@ import { defineNote } from '../noteSchema';
 export default defineNote({
   id: 'resplat-paper-analysis',
   publishedAt: '2025-10-09',
-  format: { en: 'Paper analysis', zh: '论文深度解析' },
+  format: { en: 'Reading note', zh: '论文笔记' },
   title: {
-    en: 'ReSplat: Learning Recurrent Gaussian Splatting',
-    zh: 'ReSplat：学习循环式 Gaussian Splatting',
+    en: 'ReSplat: Refining a Scene One Render at a Time',
+    zh: 'ReSplat：用渲染误差逐轮修正三维场景',
   },
   summary: {
-    en: 'A complete reading of compact Gaussian initialization, rendering-error feedback, recurrent 3D updates, generalization, ablations, appendices, and the official implementation.',
-    zh: '从紧凑 Gaussian 初始化、渲染误差反馈和循环式三维更新，到泛化、消融、附录与官方实现边界的完整解析。',
+    en: 'ReSplat renders its first estimate back into the input cameras. The gap between those renders and the photographs guides the next round of updates. I look at what improves with each pass.',
+    zh: 'ReSplat 把初步重建的场景放回原相机视角，将渲染图与照片逐一比对。两者的差异如何传给下一轮更新，是这篇笔记的主线。',
   },
   topics: {
     en: ['3D Gaussian Splatting', 'Feed-forward reconstruction', 'Recurrent refinement', 'Novel view synthesis'],

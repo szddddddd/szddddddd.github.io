@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Academic homepage and portfolio · 2026-12-27
+
+- Rebuilt the portfolio as bilingual static pages, with direct contact links, two single-page CVs and an illustrated homepage. Retained the original English root, Chinese root, coursework views and note URLs.
+- Kept the original Three.js village, residents, fishery, dragon, harbor and life tree. Added a lighthouse, seabirds, a day and night print, an expanded sea view, touch and keyboard navigation and a draggable fallback for slow or unavailable WebGL.
+- Reworked eight projects. The new studies include a Gaussian point cloud, two MRI comparisons, mask overlays, a red envelope simulation and three original Blender animations. All eleven shader works retain their original links and locally hosted stills.
+- Added the TI Cup technical report to the five course reports. Each entry has two selected pages from its original PDF. Course reports and research plans remain distinct from peer-reviewed work.
+- Converted four essays into reading editions with linked endnotes. The underlying PDFs remain available.
+- Migrated sixteen editions of nine notes to the common page layout. Equations, code and diagrams render locally. Kept the original source records and the WorldMesh redirect.
+- Added static redirects and anchor checks, bilingual links, a sitemap, a 404 page and browser tests for mobile, keyboard, light and dark themes, motion preferences, graphics and text-only reading.
+
+#### Editorial corrections
+
+- Replaced the unavailable CPU competition link with the [school announcement](https://sist.shanghaitech.edu.cn/2026/1010/c2858a1127936/page.htm). The TI Cup entry now cites the [final announcement](https://nuedc-sh.sjtu.edu.cn/post_detail.php?id=61) and [official list, page 6](https://nuedc-sh.sjtu.edu.cn/storage/seiee/project/nuedc/article/2026/08/ce2354245d98aeee08168ecff672fba0.pdf#page=6). The preliminary document remains available in the project.
+- Aligned the BME1312 project year with its course metadata. Preserved both different KS values printed on page 9 of the SI140A report, explaining which one appears in the table.
+- An existing truncation marker in the long WorldMesh note replaced part of the loss discussion. The edited version labels a short reconstruction based on the other edition and [Equation 1 of the paper](https://arxiv.org/html/2603.22972v3). The missing text could not be recovered verbatim.
+
+## Earlier versions
+
 ### Manifest-driven project content
 
 - Split project facts and bilingual long-form content into one auto-discovered module per project.

@@ -4,14 +4,14 @@ export default defineNote({
   id: 'worldmesh-paper-analysis',
   publishedAt: '2026-03-24',
   order: 2,
-  format: { en: 'Paper analysis', zh: '论文深度解析' },
+  format: { en: 'Reading note', zh: '论文笔记' },
   title: {
-    en: 'WorldMesh: Mesh-Conditioned Diffusion for Navigable Multi-Room 3D Scenes',
-    zh: 'WorldMesh：用网格条件扩散生成可导航的多房间 3D 世界',
+    en: 'WorldMesh: A Floor Plan for a Generated World',
+    zh: 'WorldMesh：先有平面图，再有房间',
   },
   summary: {
-    en: 'A technical reading of WorldMesh, covering geometry-first layout construction, object reconstruction, progressive wall-texture accumulation, depth validation, geometry-regularized 3DGS, and reproducibility limits.',
-    zh: '从几何优先的布局构建、物体重建、墙面纹理累积，到深度验证、几何正则化 3DGS 与复现边界，系统拆解 WorldMesh。',
+    en: 'A doorway should lead back to the same room. I follow the floor plan, mesh, and accumulated wall textures that help WorldMesh keep neighboring views consistent.',
+    zh: '从门口走出去，再回头，应该还能看见同一个房间。WorldMesh 先建立平面图和网格，再把已生成的墙面纹理传给下一个视角。',
   },
   topics: {
     en: ['3D scene generation', 'Mesh conditioning', 'Image diffusion', 'Gaussian splatting'],

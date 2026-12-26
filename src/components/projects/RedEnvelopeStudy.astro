@@ -1,0 +1,174 @@
+---
+import type { Lang } from '../../i18n';
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+const ranks=Array.from({length:15},(_,i)=>i+1);
+---
+<figure class="envelope-study" hidden data-zh={zh ? '' : undefined}>
+  <figcaption>
+    <h3>{zh ? '把 60 元分给 15 个人' : 'Splitting ¥60 among fifteen people'}</h3>
+    <p>{zh
+      ? '试试二倍均值法。先给每人留一分钱，再依次抽取额外的金额，上限是当时剩余人均金额的两倍。最后一人分到余款。'
+      : 'Try the twice-the-mean rule. Set aside one fen per person. Each person draws an extra amount up to twice the remaining average. The last person gets the balance.'}</p>
+  </figcaption>
+  <div class="settings">
+    <fieldset>
+      <legend class="visually-hidden">{zh ? '模拟轮数' : 'Rounds to simulate'}</legend>
+      <label><input class="visually-hidden" type="radio" name="rounds" value="1" checked /><span>{zh ? '单轮' : 'One round'}</span></label>
+      <label><input class="visually-hidden" type="radio" name="rounds" value="150" /><span>{zh ? '150 轮' : '150 rounds'}</span></label>
+    </fieldset>
+    <button type="button" class="draw">{zh ? '再分一次' : 'Split again'}</button>
+  </div>
+  <div class="sample-plot" role="group" aria-label={zh ? '模拟领取金额，单位为元' : 'Simulated amounts in yuan'}>
+    <ol class="bars">
+      {ranks.map(rank => <li>
+        <button type="button" aria-pressed="false">
+          <span class="stick"></span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false" style={'--rank:'+rank}>
+            <path fill="none" stroke="currentColor" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span class="rank">{rank}</span>
+        </button>
+      </li>)}
+    </ol>
+    <div class="mean" aria-hidden="true"><span>¥4</span></div>
+    <div class="limit" aria-hidden="true"><span></span></div>
+  </div>
+  <output aria-live="polite" aria-atomic="true"></output>
+  <p class="explain" data-single>{zh
+    ? '拖动查看各人领到的金额。虚线标出均值 4 元。切到 150 轮，比较第一位与最后一位的波动。'
+    : 'Drag across the bars to inspect each draw. The dashed line marks the ¥4 mean. Switch to 150 rounds to compare the spread at the first and last positions.'}</p>
+  <p class="explain" data-multiple>{zh
+    ? '每个点代表一次模拟领取。纵向越分散，金额波动越大。虚线是每轮的均值，报告中的实测数据另见箱线图。'
+    : 'Each dot represents one simulated draw. The wider the vertical spread, the more the amounts vary. The dashed line marks the mean. The boxplots show the observed data.'}</p>
+</figure>
+
+<script>
+  import { horizontalDrag } from '../../lib/gestures';
+  import { splitGift } from '../../lib/envelopes';
+  document.querySelectorAll<HTMLElement>('.envelope-study').forEach(study => {
+    const zh=study.hasAttribute('data-zh');
+    const buttons=Array.from(study.querySelectorAll<HTMLButtonElement>('.bars button'));
+    const result=study.querySelector('output')!;
+    const modes=study.querySelectorAll<HTMLInputElement>('input[name=rounds]');
+    const redraw=study.querySelector<HTMLButtonElement>('.draw')!;
+    const limit=study.querySelector<HTMLElement>('.limit span')!;
+    const paths=buttons.map(button=>button.querySelector('path')!);
+    let chosen=0, values:number[][]=[], many=modes[1].checked;
+    const money=(v:number)=>(v/100).toFixed(2);
+    function describe(i:number) {
+      const person=zh ? '第 '+(i+1)+' 位' : 'No. '+(i+1);
+      if (!many) return person+(zh ? '，'+money(values[0][i])+' 元' : ' · ¥'+money(values[0][i]));
+      const mean=values.reduce((sum,round)=>sum+round[i],0)/values.length;
+      const sd=Math.sqrt(values.reduce((sum,round)=>sum+(round[i]-mean)**2,0)/values.length);
+      return person+(zh
+        ? ' · 平均 '+money(mean)+' 元 · 标准差 '+money(sd)+' 元'
+        : ' · Mean ¥'+money(mean)+' · SD ¥'+money(sd));
+    }
+    function select(i:number) {
+      chosen=i;
+      buttons.forEach((button,j)=>{
+        button.tabIndex=i===j?0:-1;
+        button.setAttribute('aria-pressed',String(i===j));
+      });
+      result.value=describe(i);
+    }
+    function draw(restart=true) {
+      if (restart) values=[splitGift()];
+      if (many) while (values.length<150) values.push(splitGift());
+      const max=Math.ceil(Math.max(800,...(many ? values.flat() : values[0]))/200)*200;
+      study.toggleAttribute('data-many',many);
+      limit.textContent='¥'+max/100;
+      redraw.textContent=many ? (zh ? '重新模拟' : 'Run again') : (zh ? '再分一次' : 'Split again');
+      buttons.forEach((button,i)=>{
+        button.style.setProperty('--portion',Math.max(1,100*values[0][i]/max)+'%');
+        button.setAttribute('aria-label',describe(i));
+        if (many) {
+          // One stroke per position. Horizontal jitter has no statistical
+          // meaning and is fixed across redraws. Height is the exact draw.
+          const d=values.map((round,j)=>{
+            const x=14+72*((j*.618033989+i*.27)%1);
+            return 'M'+x.toFixed(2)+' '+(100-100*round[i]/max).toFixed(3)+'h.01';
+          });
+          paths[i].setAttribute('d',d.join(''));
+        }
+      });
+      study.style.setProperty('--mean', (100*400/max)+'%');
+      select(chosen);
+    }
+    buttons.forEach((button,i) => {
+      button.addEventListener('click',()=>select(i));
+      button.addEventListener('keydown',e=>{
+        const targets:Record<string,number>={
+          ArrowRight:i+1,ArrowLeft:i-1,ArrowUp:i-1,ArrowDown:i+1,Home:0,End:buttons.length-1,
+        };
+        if(!(e.key in targets))return;
+        e.preventDefault();
+        const next=Math.min(buttons.length-1,Math.max(0,targets[e.key]));
+        select(next);
+        buttons[next].focus();
+      });
+    });
+    const bars=study.querySelector<HTMLElement>('.bars')!;
+    horizontalDrag(bars);
+    const scrub=(event:PointerEvent)=>{
+      const box=bars.getBoundingClientRect();
+      const i=Math.floor((event.clientX-box.left)/box.width*buttons.length);
+      select(Math.max(0,Math.min(buttons.length-1,i)));
+    };
+    bars.addEventListener('pointerdown',event=>{
+      if (!event.isPrimary || event.button!==0) return;
+      bars.setPointerCapture(event.pointerId);
+      scrub(event);
+    });
+    bars.addEventListener('pointermove',event=>{
+      if (bars.hasPointerCapture(event.pointerId)) scrub(event);
+    });
+    redraw.addEventListener('click',()=>draw());
+    modes.forEach(mode=>mode.addEventListener('change',()=>{
+      many=modes[1].checked;
+      draw(false);
+    }));
+    draw();
+    study.hidden=false;
+  });
+</script>
+<style>
+  figure { margin: 2.5rem 0 0; border-block: 1px solid var(--line); padding: 2rem 0 1.6rem; }
+  h3 { font: 550 clamp(1.3rem,2vw,1.6rem)/1.4 var(--serif); color: var(--ink); margin-bottom: .5rem; }
+  p { font-size: .96rem; }
+  .settings,fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1.1rem; }
+  .settings { margin-top:1rem; justify-content:space-between; }
+  fieldset { border:0; padding:0; margin:0; font-size:.93rem; color:var(--muted); }
+  label { cursor:pointer; padding:.5rem 0; }
+  label,.draw { touch-action:manipulation; }
+  label:hover, input:checked + span { color:var(--sea); }
+  input:checked + span { font-weight:600; border-bottom:1px solid var(--sea); padding-bottom:.2rem; }
+  input:focus-visible + span { outline:2px solid var(--sea); outline-offset:4px; }
+  .sample-plot { position:relative; margin: 1.7rem .12rem 2.85rem 2.35rem; }
+  .bars { padding: 0; display:flex; list-style: none; height: clamp(12.4rem,24vw,16rem); border-bottom: 1px solid var(--rule); margin:0; touch-action: pan-y pinch-zoom; user-select:none; }
+  .bars li { flex: 1; min-width: 0; margin:0; }
+  .bars button { width:100%; height:100%; display: flex; position: relative; align-items:flex-end; justify-content: center; text-align:center; padding:0; border:0; background: none; cursor: pointer; }
+  .rank { position: absolute; top: calc(100% + .35rem); font-variant-numeric: tabular-nums; font-size: clamp(.69rem,1.45vw,.85rem); color:var(--muted); }
+  .stick { background: color-mix(in srgb,var(--sea) 72%,var(--paper)); width:65%; max-width:2.2rem; height:var(--portion); border-radius: .2rem .2rem 0 0; }
+  button:hover .stick { background:var(--sea); }
+  button[aria-pressed=true] .stick { background: var(--coral); }
+  button[aria-pressed=true] .rank { font-weight:700; color:var(--accent); }
+  .mean,.limit { position: absolute; bottom: var(--mean); inset-inline:0; border-top: 1px dashed var(--sea); pointer-events:none; }
+  .mean span,.limit span { position:absolute; right: calc(100% + .55rem); top:0; transform: translateY(-50%); color:var(--sea); font-size:.88rem; white-space:nowrap; }
+  .limit { bottom:100%; border-top:1px solid var(--line); }
+  .limit span { color:var(--muted); }
+  [data-many] .stick, [data-many] [data-single], figure:not([data-many]) :is(svg,[data-multiple]) { display:none; }
+  .bars svg { width:100%; height:100%; pointer-events:none; color:var(--sea); opacity:.74; stroke-width:3px; overflow:visible; transform-origin:center bottom; }
+  .bars button:hover svg { opacity:.9; }
+  .bars [aria-pressed=true] svg { color:var(--accent); opacity:.98; }
+  output { display:block; font-weight:570; font-variant-numeric: tabular-nums; color:var(--ink); font-size:clamp(.87rem,2vw,1rem); }
+  .draw { cursor:pointer; padding: .44rem .92rem; border-radius:.43rem; border:1px solid var(--rule); color:var(--sea); font-size:.92rem; background:var(--sheet); }
+  .draw:hover { border-color:var(--sea); }
+  .explain { font-size:.9rem; color:var(--muted); line-height:1.75; margin-top:.55rem; }
+  @media(max-width:600px) { .bars svg { stroke-width:2.1px; } }
+  :global(html[data-motion=enabled]) [data-many] svg { animation: fill-column .44s var(--ease) calc(var(--rank)*12ms) both; }
+  @keyframes fill-column { from { opacity:0; transform:translateY(.44rem); } }
+  :global(html[data-motion=enabled]) .stick { transition: height .46s var(--ease),background-color .22s; }
+  :global(html[data-motion=enabled]) .mean { transition: bottom .46s var(--ease); }
+</style>

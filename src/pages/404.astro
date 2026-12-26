@@ -1,0 +1,53 @@
+---
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <title>Page not found · 页面未找到 · Song Zidong</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <script is:inline>
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+    </script>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 420 186" aria-hidden="true" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M28 113q12 4 24 0t24 0m-9 29q14 4 26 0t27 0m206-23q12 4 24 0t22 0m-92 38q15 4 29 0t25 0m-239-80q11 3 22 0t20 0m-34 5 11 1m257 42 16-1m-80 39 10-1"
+          stroke="var(--sea)" opacity=".6"/>
+        <path d="M7 157C116 214 251 150 178 123S91 121 99 137s90 10 137-31" stroke="var(--muted)" stroke-dasharray="3 7"/>
+        <g stroke="var(--ink)">
+          <path d="M251 44q10-8 18 1 5-12 16-8m-45-14q5-5 10 0 5-8 12-4M129 49q8-6 16 1 6-12 19-9"/>
+          <g class="drifter">
+            <path d="M227 92q30 6 72-3l-11 15h-48Z" fill="var(--coral)"/>
+            <path d="M259 94V44m-3 9q-17 11-25 32l25 3Zm8 2 26 28-26 4Z" fill="var(--sheet)"/>
+            <path d="M259 44 240 47l19 5Z" fill="var(--coral)" stroke="var(--coral)"/>
+          </g>
+        </g>
+        <path d="M203 104q8 5 16 0t16 0 16 0 16 0 16 0 16 0 16 0m-90 9q8 4 16 0t16 0 16 0 16 0" stroke="var(--sea)"/>
+      </svg>
+      <h1>Page not found</h1>
+      <p lang="zh-CN">这里没有找到你要的页面。</p>
+      <nav aria-label="Home">
+        <a class="text-link" href="/">Song Zidong</a>
+        <a class="text-link" lang="zh-CN" href="/zh/">回到中文首页</a>
+      </nav>
+    </main>
+  </body>
+</html>
+<style>
+  body { display: grid; place-items: center; min-height: 100svh; text-align: center; padding: var(--gutter); }
+  main { max-width: 36rem; }
+  svg { width: min(24rem, 85vw); margin-bottom: 1.5rem; }
+  h1 { font-size: clamp(2.6rem,6vw,4.7rem); }
+  p { margin-top: .6rem; }
+  nav { display: flex; align-items: center; justify-content: center; gap: 1.7rem; margin-top: 2.2rem; }
+  .text-link { transition: none; color: var(--sea); text-decoration: underline; text-underline-offset: .22em; }
+  @media (prefers-reduced-motion:no-preference) {
+    .drifter { transform-origin: 260px 100px; animation: drift 3.6s ease-in-out alternate infinite; }
+    @keyframes drift { from { transform: translate(-2px,-2px) rotate(-3deg); } to { transform: translate(3px,2px) rotate(4deg); } }
+  }
+</style>

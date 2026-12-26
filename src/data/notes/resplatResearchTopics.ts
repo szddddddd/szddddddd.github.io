@@ -5,12 +5,12 @@ export default defineNote({
   publishedAt: '2026-07-16',
   format: { en: 'Research roadmap', zh: '研究路线图' },
   title: {
-    en: 'ReSplat Research Roadmap: 10 Publishable 3DGS Topics',
-    zh: 'ReSplat 改进路线图：10 个可投稿的 3DGS Topic',
+    en: 'ReSplat: 10 Ideas for Recurrent Gaussian Splatting',
+    zh: 'ReSplat：循环式高斯泼溅的 10 个研究设想',
   },
   summary: {
-    en: 'A code-grounded survey of the latest 12 months of 3D Gaussian Splatting research, with ten falsifiable topics, novelty checks, reviewer risks, GPU budgets, a refined top proposal, and a claim-driven experiment plan.',
-    zh: '结合 ReSplat 论文与官方代码，检索近 12 个月 3D Gaussian Splatting 工作，给出 10 个可证伪候选、逐项查新、审稿风险、GPU 预算、Top 1 精炼方案与实验路线图。',
+    en: 'How can a recurrent model tell which Gaussian parameters caused a rendering error? I compare ten possible extensions to ReSplat, then outline an experiment and compute budget for one of them.',
+    zh: '循环更新时，模型如何判断哪些高斯参数造成了渲染误差？我对照相关文献比较了 10 种改进设想，并为其中一种列出实验路线与计算预算。',
   },
   topics: {
     en: ['3D Gaussian Splatting', 'ReSplat', 'Research ideas', 'Novelty check', 'Experiment planning'],
@@ -18,15 +18,15 @@ export default defineNote({
   },
   versions: [
     {
-      label: { en: 'Full topic report', zh: '完整候选报告' },
+      label: { en: 'Research ideas', zh: '选题比较' },
       href: '/paper-analysis/resplat-research-topics/report/',
     },
     {
-      label: { en: 'Refined top proposal', zh: 'Top 1 精炼方案' },
+      label: { en: 'Proposal', zh: '研究方案' },
       href: '/paper-analysis/resplat-research-topics/proposal/',
     },
     {
-      label: { en: 'Experiment roadmap', zh: '实验路线图' },
+      label: { en: 'Experiment plan', zh: '实验计划' },
       href: '/paper-analysis/resplat-research-topics/experiment-plan/',
     },
   ],

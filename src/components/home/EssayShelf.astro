@@ -1,0 +1,47 @@
+---
+import type { Lang } from '../../i18n';
+import { humanitiesEssays, getHumanitiesPath } from '../../data/humanities';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<div class="desk">
+  {humanitiesEssays.map((essay,i) => (
+    <a href={getHumanitiesPath(lang,essay.slug)} style={'--book-index:' + i} class="desk-book">
+      <span class="print" style={'view-transition-name: book-' + essay.slug}>
+        <img src={'/illustrations/essays/' + essay.slug + '.webp'} width="780" height="996" alt="" loading="lazy"/>
+      </span>
+      <span class="desk-label">{essay.title[lang]}</span>
+    </a>
+  ))}
+</div>
+<style>
+  .desk {
+    --unit: 2.21rem; --fan: clamp(9.3rem,16vw,13.55rem);
+    display: flex; flex-direction: column; position: relative; padding-top: var(--fan); isolation: isolate;
+  }
+  .desk-book { display: flex; align-items: center; gap: .9rem; font-weight: 480; color: var(--ink); min-height: var(--unit); padding-block: .23rem; font-size: .99rem; line-height: 1.4; }
+  .print {
+    position: absolute; width: 28%; max-width: 8.15rem; top: 1.44rem;
+    left: calc(3% + var(--book-index) * 21.4%); transform-origin: 50% 85%;
+    transform: translateY(var(--dy)) rotate(var(--turn)); border-radius: .1rem .28rem .28rem .1rem;
+    box-shadow: -.1rem .32rem .6rem #30261824,.1rem .1rem .28rem #100f1029; transition: transform .5s var(--ease), box-shadow .35s;
+    background: var(--wash);
+  }
+  .print::after { position: absolute; inset: 0; content: ''; border-radius: inherit; background: linear-gradient(90deg,#10090630,transparent 2.5%,#fff2 3.9%,transparent 5%); }
+  .print img { width: 100%; height: auto; border-radius: inherit; }
+  .desk-book:first-child { --turn: -9deg; --dy: 4%; --spot: #37766f; }
+  .desk-book:nth-child(2) { --turn: -3deg; --dy: -3%; --spot: #bb804a; }
+  .desk-book:nth-child(3) { --turn: 4deg; --dy: -2%; --spot: #ca5335; }
+  .desk-book:last-child { --turn: 10deg; --dy: 4%; --spot: #67798a; }
+  .desk-book::before { content: ''; background: var(--spot); display: block; width: .58rem; height: .75rem; border-radius: .05rem; transform: rotate(var(--turn)); flex-shrink: 0; transition: transform .32s var(--ease); }
+  .desk-book:is(:hover,:focus-visible) .print { transform: translateY(-10%) rotate(calc(var(--turn) * .36)); z-index: 4; box-shadow: -.13rem 1rem 1.4rem #251e1429,.02rem .1rem .28rem #100f1024; }
+  .desk-book:is(:hover,:focus-visible)::before { transform: scale(1.15) rotate(0); }
+  .desk-book:is(:hover,:focus-visible) .desk-label { color: var(--sea); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .24em; }
+  @media (max-width: 780px) {
+    .desk { --fan: clamp(9.85rem,40vw,14.4rem); max-width: 31.6rem; margin: .95rem auto 0; }
+    .desk-book { min-height: 2.58rem; }
+  }
+  @media (max-width: 420px) {
+    .desk-book { gap: .68rem; font-size: .93rem; }
+  }
+</style>

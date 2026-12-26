@@ -15,6 +15,7 @@ export type ProjectLinkSet = Readonly<{
   shadertoy?: LinkValue;
   report?: LinkValue;
   award?: LinkValue;
+  preliminary?: LinkValue;
   slides?: LinkValue;
   paper?: LinkValue;
   code?: LinkValue;

@@ -1,0 +1,24 @@
+---
+import type { Lang } from '../../i18n';
+import type { Project } from '../../data/projects';
+import { projectCover } from '../../data/selection';
+import CoverStudy from './CoverStudy.astro';
+interface Props { lang: Lang; project: Project }
+const { lang, project } = Astro.props;
+const cover = projectCover(project, lang);
+const phrase = lang === 'zh'
+  ? cover.caption.split(/(前景掩码|高斯泼溅，|单个物体。|脑胶质瘤|各子区域|油画模拟|红色云海，|十一幅小画。)/)
+  : [cover.caption];
+---
+<article class="project-preview">
+  <a href={cover.href}>
+    <div class="preview-image" style={'view-transition-name: illustration-' + project.id}>
+      <CoverStudy id={project.id} src={cover.src} alt={cover.alt} sizes="(max-width: 640px) 90vw, (max-width: 1270px) 29vw, 363px" />
+    </div>
+    <div class="preview-copy">
+      <p class="meta"><span>{cover.category}</span><span>{cover.course}</span></p>
+      <h3 style={'view-transition-name: work-' + project.id}>{cover.title}</h3>
+      <p class="preview-caption">{phrase.map((part,i)=>i%2 ? <span>{part}</span> : part)}</p>
+    </div>
+  </a>
+</article>

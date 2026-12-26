@@ -33,23 +33,23 @@ const enSource = {
       metricChanges: 'Course project metrics',
     },
     sections: {
-      overview: 'Overview',
-      method: 'Method',
+      overview: 'From video to 3D',
+      method: 'Foreground masks and pruning',
       loss: 'Mask-Guided Compound Loss',
       pruning: 'Geometry-Aware Multi-Metric Pruning',
-      experiments: 'Experiments and Results',
-      gallery: 'Visual Results',
+      experiments: 'Experiments and results',
+      gallery: 'Comparing the reconstructions',
     },
     overview:
-      'MOF3R is a segmentation-guided object-centric 3D reconstruction course project built on 3D Gaussian Splatting. It uses SAM2-generated foreground masks as semantic priors, optimizes 3DGS with a foreground-aware compound loss, and applies geometry-aware pruning to remove floating Gaussians and boundary artifacts. Experiments on CO3Dv2 show cleaner object reconstructions with sharper boundaries and fewer background artifacts than vanilla 3DGS.',
+      'Film a teddy bear from several angles and the camera picks up the table and the wall, too. Fit 3D Gaussians to every pixel and pieces of that background can cling to the outline of the bear. We tackled the problem before, during and after training.',
     overviewBullets: [
-      'Input monocular videos are processed with COLMAP for camera parameters and SAM2 for foreground masks.',
-      'Foreground masks guide 3DGS training so optimization focuses on target objects instead of cluttered backgrounds.',
-      'Post-training refinement combines mask consistency, local density, anisotropy filtering, and adaptive shrinkage.',
-      'The project evaluates object-centric reconstruction quality on representative CO3Dv2 sequences.',
+      'We estimated camera poses with COLMAP and tracked the foreground with SAM2.',
+      'The foreground masks determine which pixels contribute to the color loss.',
+      'After training, we checked each Gaussian against several views and examined its density and shape. We removed outliers and shrank uncertain ones.',
+      'We compared the resulting reconstructions with standard 3D Gaussian splatting on CO3Dv2 object sequences.',
     ],
     methodIntro:
-      'The method is organized as a compact three-stage pipeline: camera and mask preprocessing, mask-guided 3DGS optimization, and geometry-aware pruning for residual artifacts.',
+      'A good mask in one frame can still leave stray points in 3D. We used the masks twice, first to guide the image loss and then to check where each Gaussian projects in other views.',
     methodCards: [
       {
         title: 'Preprocessing with COLMAP and SAM2',
@@ -130,7 +130,7 @@ const enSource = {
       },
     ],
     experimentsIntro:
-      'Experiments use CO3Dv2 object sequences, compare against original 3D Gaussian Splatting, and report foreground-mask PSNR, SSIM, and LPIPS. The numbers below are course project results from representative real object sequences rather than publication claims.',
+      'We compared MOF3R with standard 3D Gaussian splatting on selected CO3Dv2 object sequences. We measured PSNR, SSIM, and LPIPS inside each foreground mask.',
     resultColumns: ['Method', 'PSNR ↑', 'SSIM ↑', 'LPIPS ↓'],
     resultRows: [
       ['Original 3DGS', '19.07', '0.592', '0.629'],
@@ -138,12 +138,11 @@ const enSource = {
       ['MOF3R', '23.56', '0.935', '0.120'],
     ],
     resultHighlights: [
-      'PSNR improves from 19.07 dB for original 3DGS to 23.56 dB for MOF3R.',
-      'SSIM increases from 0.592 to 0.935, indicating stronger foreground structural consistency.',
-      'LPIPS decreases from 0.629 to 0.120, matching the reduction in visible perceptual artifacts.',
+      'Most of the gain in structural similarity came from separating the foreground. With masks alone, SSIM reached 0.931, close to the final 0.935.',
+      'The second pass removed floating Gaussians. PSNR rose a further 2.53 dB, while LPIPS changed by just 0.005.',
     ],
     galleryIntro:
-      'A single visual section collects the core pipeline, qualitative reconstruction comparison, and quantitative comparison from the project report.',
+      'From left to right, the model gains a mask and then a pruning step. Look at the space around the teddy bear and the rim of the bowl.',
     gallery: [
       {
         src: '/projects/cs182/MOF3R_overview.png',
@@ -165,12 +164,12 @@ const enSource = {
 const zhSource = {
     metaTitle: 'CS182 MOF3R 三维商品重建课程项目 — 宋梓冬',
     metaDescription:
-      'CS182 课程项目，研究结合 SAM2 前景 mask、3D Gaussian Splatting、Mask-Guided Compound Loss 与几何感知 Gaussian pruning 的物体中心三维重建。',
+      '用 SAM2 分离视频中的目标物体，以前景掩码约束高斯泼溅训练，再通过几何剪枝清理轮廓。',
     hero: {
       eyebrow: '课程项目 / CS182 机器学习',
-      title: 'MOF3R：基于 SAM2 与 3DGS 的 Mask-Guided 三维商品重建',
+      title: 'MOF3R：用前景掩码重建三维物体',
       subtitle: 'Mask-Guided High-Fidelity 3D Product Reconstruction via SAM2 and 3D-Consistent Gaussian Splatting Refinement',
-      affiliation: 'CS182: Introduction to Machine Learning · 课程项目 · 上海科技大学 · 2026',
+      affiliation: 'CS182 机器学习导论 · 上海科技大学 · 2026',
     },
     authors: ['Zidong Song', 'Boyang Zhou', 'Zian Chen'],
     metadata: [
@@ -191,62 +190,62 @@ const zhSource = {
       authors: '作者',
       summary: '摘要',
       method: '方法',
-      metricChanges: '课程项目实验指标',
+      metricChanges: '前景重建指标',
     },
     sections: {
-      overview: '项目概述',
-      method: '方法',
-      loss: 'Mask-Guided 损失',
-      pruning: '几何感知 Pruning',
+      overview: '从一段视频开始',
+      method: '分离前景与背景',
+      loss: '前景掩码与损失函数',
+      pruning: '几何剪枝',
       experiments: '实验与结果',
-      gallery: '可视化结果',
+      gallery: '重建细节对照',
     },
     overview:
-      'MOF3R 是一个面向物体中心三维重建的课程项目，基于 3D Gaussian Splatting，并引入 SAM2 生成的前景 mask 作为语义先验。项目通过 foreground-aware compound loss 优化 3DGS，并使用几何感知 pruning 移除 floating Gaussians 和边界伪影。CO3Dv2 上的实验显示，相比原始 3DGS，该流程可以得到边界更清晰、背景伪影更少的物体重建结果。',
+      '绕着小熊拍一段视频，画面里也会出现桌面和墙壁。如果所有像素都同等参与训练，背景也会被重建出来，物体边缘还可能拖着一圈浮点。我们在训练前、训练中和训练后分别处理这个问题。',
     overviewBullets: [
-      '输入单目视频先经过 COLMAP 估计相机参数，并使用 SAM2 生成前景 mask。',
-      '前景 mask 用于指导 3DGS 训练，使优化更集中于目标物体而不是杂乱背景。',
-      '训练后的细化阶段结合 mask 一致性、局部密度、各向异性过滤和自适应缩放。',
-      '项目在代表性的 CO3Dv2 序列上评估物体中心重建质量。',
+      '先用 COLMAP 估计每一帧的相机参数，再用 SAM2 跟踪前景。',
+      '训练时，掩码决定哪些像素参与颜色误差的计算。',
+      '训练后，结合多视角掩码、局部密度和各向异性，清理或缩小轮廓附近的异常高斯。',
+      '最后在 CO3Dv2 的物体序列上比较前景重建质量。',
     ],
     methodIntro:
-      '方法被整理为三个紧凑阶段：相机与 mask 预处理、mask-guided 3DGS 优化，以及用于移除残余伪影的几何感知 pruning。',
+      '掩码能告诉我们物体在图像中的位置。要找出三维空间里漂浮的高斯，还需要把不同视角的信息合起来。',
     methodCards: [
       {
-        title: '使用 COLMAP 与 SAM2 进行预处理',
+        title: '相机与前景',
         items: [
-          '从输入视频序列中抽取帧。',
+          '从视频中抽取图像帧。',
           '使用 COLMAP 估计相机内参和外参。',
-          '使用 SAM2 和第一帧提示生成前景 mask。',
+          '在第一帧标出物体，交给 SAM2 逐帧生成前景掩码。',
         ],
       },
       {
-        title: 'Mask-guided 3DGS 优化',
+        title: '用掩码约束高斯泼溅',
         items: [
-          '将 SAM2 mask 作为前景语义先验。',
-          '使用 mask-constrained L1 监督，使光度训练聚焦于目标物体。',
-          '使用 composite-image SSIM 维持边界附近的结构一致性。',
+          '将 SAM2 的分割结果作为前景先验。',
+          '只在掩码内计算 L1 颜色误差。',
+          '在合成图像上计算 SSIM，约束物体边缘的结构。',
         ],
       },
       {
-        title: '几何感知 pruning',
+        title: '按几何关系剪枝',
         items: [
-          '将 Gaussians 投影到可见视角，并通过前景 mask 进行投票。',
-          '分析局部 KNN 密度和各向异性以识别异常 primitives。',
-          '对不确定 Gaussians 进行缩放或删除，在保留细节的同时平滑轮廓。',
+          '将每个高斯投影到它可见的视角，用各帧的前景掩码投票。',
+          '结合近邻密度和各向异性，识别孤立或过度拉长的高斯。',
+          '缩小或移除置信度低的高斯，同时保留真实的轮廓细节。',
         ],
       },
     ],
     lossIntro:
-      '组合目标将 mask-constrained L1 与 composite-image SSIM 结合，使前景重建质量提升，同时避免模型过度拟合杂乱背景。',
+      '只约束前景像素，物体边缘仍然容易出错。我们把掩码内的 L1 损失和合成图像上的 SSIM 损失放在一起，分别约束颜色和局部结构。',
     lossCards: [
       {
-        title: 'Mask-constrained L1 loss',
+        title: '掩码内的 L1 损失',
         tex: String.raw`\mathcal{L}_{\text{mask-L1}} = \left\| M \odot \left(I - \hat{I}\right) \right\|_1`,
         text: '前景 mask 将像素级监督限制在目标物体区域，从而在优化过程中抑制背景拟合。',
       },
       {
-        title: 'Composite-image SSIM loss',
+        title: '合成图像的 SSIM 损失',
         tex: String.raw`I_{\text{comp}} = M \odot \hat{I} + \left(1 - M\right) \odot I`,
         text: '渲染前景与原始背景组合后再计算 SSIM，可以降低物体边界附近的不稳定性。',
       },
@@ -257,41 +256,41 @@ const zhSource = {
       },
     ],
     lossHighlights: [
-      'SAM2 前景 mask 提供语义监督。',
-      'Mask-constrained L1 将像素损失集中在目标物体上。',
-      'Composite-image SSIM 稳定边界结构。',
-      '该目标减少 3DGS 优化过程中的背景拟合。',
+      'SAM2 的掩码提供前景监督。',
+      'L1 项计算目标物体内部的逐像素误差。',
+      'SSIM 项约束边缘的结构。',
+      '两项结合，可以减少高斯对背景的拟合。',
     ],
     pruningIntro:
-      '重建完成后，MOF3R 通过多指标 pruning 移除残留 floating Gaussians 和细长边界伪影。',
+      '有些高斯在一个视角中紧贴轮廓，换个角度却悬在半空。为了区分这些浮点和真实细节，我们把可见性与邻域形状结合起来。',
     pruningCards: [
       {
-        title: '多视角 mask 一致性',
+        title: '多视角掩码一致性',
         items: [
-          '将每个 Gaussian center 投影到可见相机视角。',
-          '检查投影点是否落在对应前景 mask 内。',
-          '移除在多个有效视角中持续被判断为背景的 Gaussians。',
+          '将高斯中心投影到每个可见视角。',
+          '判断投影点是否落在前景掩码内。',
+          '如果多个有效视角持续将其判为背景，就将它移除。',
         ],
       },
       {
         title: '密度与各向异性过滤',
         items: [
-          '使用 K-nearest-neighbor 邻域估计局部密度。',
-          '识别低密度异常点和过高各向异性结构。',
-          '针对物体边界附近的拉伸结构和拖尾伪影。',
+          '根据最近的 K 个邻居估计局部密度。',
+          '检查是否存在孤立点或显著拉长的高斯。',
+          '重点检查物体边缘的拉伸和拖尾。',
         ],
       },
       {
         title: '自适应缩放',
         items: [
-          '避免立即删除所有不确定的边界候选。',
-          '逐步减小低置信 primitives 的尺度和不透明度。',
-          '在平滑噪声轮廓的同时保留细节几何。',
+          '当不同视角的判断不一致时，先保留边界上的候选点。',
+          '逐步降低低置信度高斯的尺度和不透明度。',
+          '这样可以减轻轮廓噪声，也给细小结构留下余地。',
         ],
       },
     ],
     experimentsIntro:
-      '实验使用 CO3Dv2 物体序列，与原始 3D Gaussian Splatting 进行对比，并报告前景 mask 区域内的 PSNR、SSIM 和 LPIPS。以下数值来自代表性真实物体序列上的课程项目实验结果，不作为正式论文发表结论。',
+      '我们在 CO3Dv2 的部分物体序列上比较 MOF3R 与标准 3DGS，只在前景掩码内计算 PSNR、SSIM 和 LPIPS。',
     resultColumns: ['方法', 'PSNR ↑', 'SSIM ↑', 'LPIPS ↓'],
     resultRows: [
       ['Original 3DGS', '19.07', '0.592', '0.629'],
@@ -299,32 +298,28 @@ const zhSource = {
       ['MOF3R', '23.56', '0.935', '0.120'],
     ],
     resultHighlights: [
-      'PSNR 从原始 3DGS 的 19.07 dB 提升到 MOF3R 的 23.56 dB。',
-      'SSIM 从 0.592 提升到 0.935，说明前景结构一致性更强。',
-      'LPIPS 从 0.629 降低到 0.120，与可见感知伪影的减少一致。',
+      '结构相似度的提升主要来自分离前景。只加入掩码，SSIM 就到了 0.931，已经接近最终的 0.935。',
+      '再清理悬空的高斯点，PSNR 又提高了 2.53 dB。这一步对 LPIPS 的影响很小，只降低了 0.005。',
     ],
-    galleryIntro: '单一可视化区块集中展示项目报告中的整体 pipeline、定性重建对比和定量结果对比。',
+    galleryIntro: '从原始训练、加入掩码到几何剪枝，留意玩具熊周围和碗口边缘的变化。',
     gallery: [
       {
         src: '/projects/cs182/MOF3R_overview.png',
-        alt: 'MOF3R 整体流程，包含 SAM2 mask、mask-guided 3DGS 训练和 pruning。',
-        caption: 'Overall pipeline。',
+        alt: '从 SAM2 前景掩码到高斯泼溅训练和几何剪枝的过程。',
+        caption: 'MOF3R 的训练与剪枝流程。',
       },
       {
         src: '/projects/cs182/comparsion.png',
-        alt: '原始 3DGS、mask-guided reconstruction 和 MOF3R 的定性对比。',
-        caption: 'Qualitative reconstruction comparison。',
+        alt: '原始 3DGS、只加入掩码监督和完整 MOF3R 的重建对照。',
+        caption: '对比三种方法在物体边缘留下的伪影。',
       },
       {
         src: '/projects/cs182/result.png',
         alt: '代表性 CO3Dv2 序列上的定量结果对比。',
-        caption: 'Quantitative comparison。',
+        caption: '各组 CO3Dv2 序列上的前景重建指标。',
       },
     ],
   } as const;
-
-const enMetricCards = [{ label: 'PSNR', value: '19.07 → 23.56' }, { label: 'SSIM', value: '0.592 → 0.935' }, { label: 'LPIPS', value: '0.629 → 0.120' }] as const;
-const zhMetricCards = enMetricCards;
 
 export default defineProjectContent({
   id: 'cs182',
@@ -334,8 +329,6 @@ export default defineProjectContent({
   documents: {
     en: {
       ...enSource,
-      authorSentence: `This project was completed as a CS182 course project by ${enSource.authors[0]}, ${enSource.authors[1]}, and ${enSource.authors[2]}.`, metricCards: enMetricCards,
-
       details: [
     { label: enSource.labels.course, value: 'CS182: Introduction to Machine Learning' }, { label: enSource.labels.type, value: 'Course Project / Machine Learning' },
     { label: enSource.labels.year, value: '2026' }, { label: enSource.labels.authors, value: enSource.authors.join(' · ') },
@@ -343,8 +336,6 @@ export default defineProjectContent({
     },
     zh: {
       ...zhSource,
-      authorSentence: `该项目由 ${zhSource.authors[0]}、${zhSource.authors[1]} 和 ${zhSource.authors[2]} 作为 CS182 课程项目完成。`, metricCards: zhMetricCards,
-
       details: [
     { label: zhSource.labels.course, value: 'CS182 机器学习导论' }, { label: zhSource.labels.type, value: '课程项目 / 机器学习' },
     { label: zhSource.labels.year, value: '2026' }, { label: zhSource.labels.authors, value: zhSource.authors.join(' · ') },
@@ -352,9 +343,9 @@ export default defineProjectContent({
     },
   },
   sections: [
-    { id: 'overview', eyebrow: 'CS182', title: 'sections.overview', intro: 'overview', blocks: [{ type: 'group', className: 'detail-two-column', blocks: [{ type: 'bullet-panel', items: 'overviewBullets', label: 'labels.summary' }, { type: 'narrative', text: 'authorSentence' }] }] },
-    { id: 'method', title: 'sections.method', intro: 'methodIntro', blocks: [{ type: 'card-grid', items: 'methodCards', label: 'labels.method' }, { type: 'group', className: 'method-detail-grid', blocks: [{ type: 'math-panel', formula: 'lossCards.2.tex', intro: 'lossIntro', highlights: 'lossHighlights', label: 'sections.loss' }, { type: 'card-grid', items: 'pruningCards', label: 'sections.pruning', className: 'method-detail-grid', cardClassName: 'panel method-technical-panel' }] }] },
-    { id: 'experiments-results', title: 'sections.experiments', intro: 'experimentsIntro', blocks: [{ type: 'metric-table', columns: 'resultColumns', rows: 'resultRows', className: 'metric-row-3', ariaLabel: 'CS182 MOF3R quantitative comparison' }, { type: 'metric-cards', items: 'metricCards', className: 'metric-cards-three', ariaLabel: 'labels.metricChanges' }, { type: 'highlight', items: 'resultHighlights', label: 'labels.summary' }] },
-    { id: 'visual-results', title: 'sections.gallery', intro: 'galleryIntro', blocks: [{ type: 'gallery', items: 'gallery', className: 'cs182-visual-grid' }] },
+    { id: 'overview', eyebrow: 'CS182', title: 'sections.overview', intro: 'overview', blocks: [{ type: 'bullet-panel', items: 'overviewBullets' }, { type: 'figure', item: 'gallery.0' }] },
+    { id: 'method', title: 'sections.method', intro: 'methodIntro', blocks: [{ type: 'card-grid', items: 'methodCards' }, { type: 'group', className: 'method-detail-grid', blocks: [{ type: 'math-panel', formula: 'lossCards.2.tex', intro: 'lossIntro', highlights: 'lossHighlights', label: 'sections.loss' }, { type: 'card-grid', items: 'pruningCards', label: 'sections.pruning', className: 'method-detail-grid', cardClassName: 'panel method-technical-panel' }] }] },
+    { id: 'experiments-results', title: 'sections.experiments', intro: 'experimentsIntro', blocks: [{ type: 'metric-table', columns: 'resultColumns', rows: 'resultRows', className: 'metric-row-3', ariaLabel: 'CS182 MOF3R quantitative comparison' }, { type: 'highlight', items: 'resultHighlights' }] },
+    { id: 'visual-results', title: 'sections.gallery', intro: 'galleryIntro', blocks: [{ type: 'gallery', items: 'gallery', start: 1, className: 'cs182-visual-grid' }] },
   ],
 });

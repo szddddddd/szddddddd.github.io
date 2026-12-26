@@ -1,0 +1,54 @@
+---
+import type { Lang } from '../../i18n';
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+const left = zh ? '欠采样输入' : 'Undersampled input';
+const right = zh ? 'T1 引导重建' : 'T1-guided reconstruction';
+---
+<figure class="slice-study">
+  <div class="slice-head"><span>{left}</span><span>{right}</span></div>
+  <div class="slice-pair">
+    <img width="554" height="554" src="/studies/mri/task3.webp" alt={zh ? 'T1 引导下重建的 T2 图像' : 'The T2 slice reconstructed with T1 guidance'} loading="lazy"/>
+    <img width="554" height="554" src="/studies/mri/aliased.webp" alt={zh ? '同一张切片，有明显混叠伪影' : 'Aliasing in the same slice before reconstruction'} loading="lazy"/>
+    <span class="boundary" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" step="1" value="50" aria-label={zh ? '比较重建前后的切片' : 'Compare the T2 slice before and after reconstruction'} hidden/>
+  </div>
+  <figcaption>
+    {zh ? '同一张 T2 切片，取自报告对比图的第一行。' : 'The same T2 slice, from the first row of the comparison in our report.'}
+    <span hidden>{zh ? '拖动分界线，或用左右方向键比较。' : 'Drag the divider or use the left and right keys.'}</span>
+  </figcaption>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('.slice-study').forEach(figure => {
+    const range = figure.querySelector('input')!;
+    const [before,after] = Array.from(figure.querySelectorAll('.slice-head span'),node=>node.textContent);
+    const update=()=>{
+      const value=Number(range.value);
+      figure.style.setProperty('--split',value+'%');
+      range.setAttribute('aria-valuetext',before+' '+value+'%, '+after+' '+(100-value)+'%');
+    };
+    update();
+    range.addEventListener('input',update);
+    range.hidden=false;
+    figure.querySelector<HTMLElement>('figcaption span')!.hidden=false;
+  });
+</script>
+<style>
+  figure { --split: 50%; margin: 2rem auto; width: min(100%, 32rem); }
+  .slice-head { display: flex; justify-content: space-between; gap: 1.1rem; font-weight: 550; color: var(--ink); margin-bottom: .5rem; font-size: .9rem; }
+  .slice-head span:last-child { text-align: right; }
+  .slice-pair { aspect-ratio: 1; position: relative; background: #000; border-radius: var(--radius); overflow: hidden; }
+  .slice-pair:focus-within { outline: .18rem solid var(--sea); outline-offset: .28rem; }
+  img { display: block; width:100%; height:100%; position: absolute; inset: 0; }
+  img + img { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .boundary { position: absolute; inset-block: 0; left: var(--split); width: 2px; background: #f6ead6bb; transform: translateX(-50%); }
+  .slice-pair:has(input:not([hidden])) .boundary::after {
+    content: ""; position: absolute; left: 50%; bottom: 6%; transform: translate(-50%,0);
+    border: 1px solid #f6ead6; border-radius: 1rem; width: 2.45rem; height: 1.5rem;
+    background: repeating-linear-gradient(90deg,#233133 0 1.5px,transparent 1.5px 5px) center / 12px 48% no-repeat #f6ead6;
+  }
+  input { margin: 0; opacity: 0; cursor: ew-resize; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: pan-y; appearance: none; }
+  input::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
+  input::-moz-range-thumb { width: 1px; height: 100%; border: 0; }
+  figcaption { margin: .8rem auto 0; max-width: 32rem; font-size: .91rem; line-height: 1.6; color: var(--muted); }
+</style>

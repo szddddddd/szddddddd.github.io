@@ -1,0 +1,114 @@
+---
+import type { Lang } from '../../i18n';
+import Icon from './Icon.astro';
+interface Props {
+  lang: Lang;
+  target: string;
+  label: string;
+  choices: { id: string; label: string; count: number }[];
+  searchLabel?: string;
+}
+const { lang, target, label, choices, searchLabel } = Astro.props;
+const zh = lang === 'zh';
+---
+<archive-filters data-target={target} lang={zh ? 'zh-CN' : 'en'}>
+  <div class="filters" role="group" aria-label={label}>
+    {choices.map((item,index) => (
+      <button type="button" data-filter={item.id} aria-pressed={index === 0 ? 'true' : 'false'} aria-controls={target}>
+        {item.label} <span aria-hidden="true">{item.count}</span>
+      </button>
+    ))}
+  </div>
+  {searchLabel && <label class="archive-search">
+    <Icon name="search" size={17} />
+    <input type="search" placeholder={searchLabel} aria-label={searchLabel} autocomplete="off" aria-controls={target} />
+  </label>}
+  <span class="visually-hidden" aria-live="polite" data-count></span>
+  <p class="empty-filter" hidden>
+    {zh ? '没有找到符合条件的记录。' : 'No matching entries.'}
+    <button class="text-link" type="button" data-clear>{zh ? '清除筛选' : 'Clear filters'}</button>
+  </p>
+</archive-filters>
+
+<script>
+  class ArchiveFilters extends HTMLElement {
+    connectedCallback() {
+      const list = document.getElementById(this.dataset.target!)!;
+      const items = [...list.querySelectorAll<HTMLElement>('[data-categories]')];
+      const controls = [...this.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+      const search = this.querySelector<HTMLInputElement>('input');
+      const counter = this.querySelector<HTMLElement>('[data-count]')!;
+      const empty = this.querySelector<HTMLElement>('.empty-filter')!;
+      const locale = document.querySelector<HTMLAnchorElement>('.locale')!;
+      const index = items.map(node => ({
+        node, categories: node.dataset.categories?.split(' ') ?? [],
+        text: ((node.textContent ?? '') + ' ' + (node.dataset.keywords ?? '')).toLowerCase(),
+      }));
+      let category = 'all';
+      const refresh = (updateUrl: boolean) => {
+        const query = search?.value.trim() ?? '';
+        const words = query.toLowerCase().split(/\s+/);
+        const url = new URL(location.href);
+        let count = 0;
+        for (const {node,categories,text} of index) {
+          node.hidden = !(category === 'all' || categories.includes(category)) || !words.every(w => text.includes(w));
+          if (!node.hidden) count++;
+        }
+        for (const control of controls) control.setAttribute('aria-pressed', String(control.dataset.filter === category));
+        counter.textContent = this.lang === 'en' ? count + (count === 1 ? ' entry' : ' entries') : '共 ' + count + ' 条';
+        empty.hidden = count !== 0;
+        if (category !== 'all') url.searchParams.set('filter',category);
+        else url.searchParams.delete('filter');
+        if (query) url.searchParams.set('q',query);
+        else url.searchParams.delete('q');
+        if (updateUrl) {
+          url.hash = '';
+          history.replaceState(history.state,'',url);
+        }
+        locale.search=url.search;
+        locale.hash=url.hash;
+      };
+      const read = () => {
+        const params = new URLSearchParams(location.search);
+        category = controls.find(c => c.dataset.filter === params.get('filter'))?.dataset.filter || 'all';
+        if (search) search.value = params.get('q') ?? '';
+        refresh(false);
+      };
+      controls.forEach(control => control.addEventListener('click', () => {
+        category = control.dataset.filter ?? 'all';
+        refresh(true);
+      }));
+      this.querySelector('[data-clear]')?.addEventListener('click', () => {
+        category = 'all';
+        if (search) search.value = '';
+        refresh(true);
+        (search || controls[0]).focus();
+      });
+      search?.addEventListener('input', () => refresh(true));
+      window.addEventListener('pageshow',read);
+      read();
+    }
+  }
+  if (!customElements.get('archive-filters')) customElements.define('archive-filters',ArchiveFilters);
+</script>
+<style>
+  archive-filters { display: none; }
+  archive-filters:defined { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem clamp(.8rem,2vw,1.9rem); }
+  .filters button { font-size: .96rem; font-weight: 505; color: var(--muted); padding: .42rem 0; display: inline-flex; gap: .32rem; align-items: baseline; border-bottom: 2px solid transparent; }
+  .filters button span { font-size: .74rem; font-variant-numeric: tabular-nums; font-weight: 460; color: inherit; position: relative; top: -.35em; }
+  .filters button[aria-pressed=true] { font-weight: 600; color: var(--ink); border-color: var(--coral); }
+  .filters button:hover { color: var(--accent); }
+  .archive-search { display: flex; align-items: center; gap: .55rem; border-bottom: 1px solid var(--rule); padding: .35rem 0; color: var(--muted); }
+  .archive-search:focus-within { border-color: var(--sea); color: var(--sea); }
+  input { padding: 0; border: 0; color: var(--ink); background: transparent; outline: none; width: 13rem; font-size: 1rem; }
+  input::placeholder { color: var(--muted); }
+  .empty-filter { width: 100%; padding: 3rem 0; }
+  .empty-filter button { margin-inline-start: .7rem; text-decoration: underline; text-underline-offset: .24em; }
+  @media(max-width:720px) {
+    .filters button { font-size: .875rem; }
+    .archive-search { width: 100%; max-width: none; }
+    input { flex: 1; min-width: 0; }
+  }
+  @media print { archive-filters:defined { display: none; } }
+</style>

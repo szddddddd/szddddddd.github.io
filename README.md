@@ -1,78 +1,59 @@
-# Song Zidong Spatial Research Atlas
+# 宋梓冬 · Song Zidong
 
-Static bilingual academic portfolio for Song Zidong, built with Astro, Three.js, and a progressive spatial UI engine. It is published at <https://szddddddd.github.io>.
+My personal site at [szddddddd.github.io](https://szddddddd.github.io/). I study 3D vision at ShanghaiTech University and keep my projects, technical reports, reading notes and essays here.
 
-## Development
+英文版在 `/`，中文版在 `/zh/`。首页的海岛沿用原来的体素场景，可拖动旋转，也可以点开看海、切换昼夜或让渔船出航。项目、报告、笔记、人文随笔和个人介绍都是独立的静态页面，可以直接分享。
 
-```bash
-npm install
+## 本地运行
+
+使用 Node.js 22.12 以上的 22.x 或 Node.js 24 和 npm。在仓库根目录运行
+
+```sh
+npm ci
 npm run dev
 ```
 
-Astro prints the local URL, normally `http://localhost:4321`.
+通常可访问 [中文首页](http://localhost:4321/zh/) 和 [English home](http://localhost:4321/)。本地开发和部署都使用随仓库提供的字体、插画、影片与图片。构建无需 Python、Blender、FFmpeg、浏览器或外部 API 密钥。
 
-## Verification and Build
+## 内容维护
 
-```bash
-npm run check
-npm run build
+| 改动 | 文件与说明 |
+| --- | --- |
+| 姓名、邮箱、实验室、奖项 | [profile.ts](src/data/profile.ts) 和 [site.ts](src/config/site.ts) |
+| 中英自述与研究方向 | [HomePage.astro](src/components/pages/HomePage.astro) 和 [AboutPage.astro](src/components/pages/AboutPage.astro) |
+| 首页三项精选及项目封面 | [selection.ts](src/data/selection.ts) 的 `selected` 与 `covers` |
+| 项目、课程作品、附件 | [项目维护说明](docs/adding-a-project.md) |
+| 技术报告、作者顺序、预览选页 | [publications.ts](src/data/publications.ts) |
+| 论文笔记与研究设想 | [笔记维护说明](docs/adding-a-note.md) |
+| 随笔和原版 PDF | [humanities.ts](src/data/humanities.ts)、[reading.ts](src/data/reading.ts)、[essays](src/data/essays/) 和 [public/humanities](public/humanities/) |
+| 着色器作品 | [shadertoy.ts](src/data/shadertoy.ts) |
+| 导航、界面文案 | [routes.ts](src/config/routes.ts)、[中文](src/i18n/zh.ts)、[English](src/i18n/en.ts) |
+| 简历、分享图、插画和字体 | [素材制作说明](docs/art.md) |
+
+更新个人经历后，单独检查 `scripts/art/profile.mjs` 里的双语简历文案并重新生成 PDF。报告列表区分课程与竞赛背景。正式发表的论文有独立的数据入口。笔记索引提供双语标题与摘要，正文保留原作语言。
+
+## 验证
+
+```sh
+npm test
 npm run preview
 ```
 
-`npm run build` writes static output to `dist/`. The GitHub Pages workflow runs `npm ci` and `npm run build` on Node 22. `dist/`, `node_modules/`, and `.astro/` are generated and ignored.
+`npm test` 依次运行类型检查、静态构建、站内链接检查和场景测试。`dist/` 是可以挂在站点根路径的静态目录。请用 HTTP 预览，直接双击 HTML 无法解析根路径资源。
 
-`package.json` deliberately exposes `check`, `dev`, `build`, and `preview`. It does not currently define separate `lint` or `test` scripts.
+装有 Chrome 时，还可以在构建后执行
 
-## Atlas Interaction
-
-- The fixed Spatial Ribbon reserves a 64px reading offset and compresses visually to 52px after scrolling. Its global progress line remains visible in desktop and compact navigation; Mobile Dock adds safe-area-aware bottom navigation below 700px.
-- Home exposes four semantic links with route-specific DOM objects: identity coordinates, real project-cover slices, archive documents, and a knowledge network. Hover and keyboard focus send a 160ms spatial preview; click locks the selected entry before Astro's shared transition.
-- Projects is a server-rendered research index. Without JavaScript all six projects remain visible and navigable. With JavaScript, the sticky Research Index Rail updates the selected category, result count, accessible live status, cover preview, short layout animation, and the persistent engine's category palette.
-- WebGL is decorative. Context loss, unavailable WebGL, reduced motion, and JavaScript-free navigation retain readable DOM content and the CSS spatial fallback.
-
-## Structure
-
-```text
-src/
-  components/
-    layout/        App shell and locale dispatcher
-    navigation/    Spatial Ribbon, index dialog, mobile dock, language control
-    pages/         Shared bilingual Home/About/Projects/Publications/Notes structures
-    projects/      Shared data-driven project detail renderer and index rows
-    publications/  Technical report presentation
-    spatial/       Persisted canvas root
-    ui/            Reusable semantic primitives and controls
-  config/          Site and authoritative route configuration
-  data/            Profile, auto-discovered project/note manifests, publications, and Shadertoy facts
-  i18n/            Shared English/Chinese interface copy
-  layouts/         Metadata, ClientRouter, and page shell
-  pages/           Thin English and Chinese public entry points
-  spatial/         Engine, routing, scene, shader, resource, and rendering code
-  styles/          Tokens, navigation, page, and spatial fallback styles
-public/            Stable website assets, reports, and standalone note pages
-docs/              Architecture, refactor audit, and maintenance guides
-.local-archive/    Ignored local-only originals and generated files
+```sh
+npm run test:browser
+npm run test:layout
 ```
 
-## Content Ownership
+浏览器测试会在回环地址临时启动服务。前者测试交互和图形渲染，后者检查不同屏宽的排版与可访问性。详见 [架构与测试](ARCHITECTURE.md)。
 
-- Profile and contact facts: `src/data/profile.ts`
-- Project registry, public links, covers, filters, and display tags: `src/data/projects/facts/*.ts`
-- Bilingual project prose and section layouts: `src/data/projects/content/*.ts`
-- Peer-reviewed and technical-report grouping: `src/data/publications.ts`
-- Notes index manifests and version links: `src/data/notes/*.ts` (see [docs/adding-a-note.md](docs/adding-a-note.md))
-- Localized interface copy: `src/i18n/en.ts`, `src/i18n/zh.ts`
-- Public downloads: `public/projects/<slug>/`
-- Local-only editable originals: `.local-archive/reference/source-materials/projects/<slug>/`
+## 发布与资料边界
 
-`.local-archive/` is intentionally ignored. It preserves raw papers, editable project sources, and generated local files without publishing them or adding them to repository history.
+[GitHub Actions](.github/workflows/deploy.yml) 在推送到 `main` 或手动触发时构建、检查并将 `dist/` 部署到 GitHub Pages。`public/` 的每个文件都可能被直接下载。草稿、未公开报告、可编辑源稿和本机备份请放在忽略的 `.local-archive/` 或 `.workshop/` 下，避免混入发布内容。
 
-`src/config/routes.ts` is the sole source for primary navigation and bilingual route mapping. Project details map to the Projects spatial preset. Legacy `/coursework/` routes remain compatible but do not duplicate the project index.
+页面不需要登录。仅在访客选择运行外部 Shadertoy 作品时才加载嵌入播放器。第三方站点不可用时，作品的本地静帧和说明仍可访问。
 
-The four route visuals are configuration-driven: About uses a teal identity field, Projects a violet scan/media flow, Publications a low-density gold archive grid, and Notes a rose-violet network. They share one precompiled material and one engine session.
-
-See [ARCHITECTURE.md](ARCHITECTURE.md), [docs/refactor-audit.md](docs/refactor-audit.md), [docs/adding-a-project.md](docs/adding-a-project.md), and [docs/adding-a-note.md](docs/adding-a-note.md).
-
-## Deployment
-
-Pushes to `main` trigger `.github/workflows/deploy.yml`. Configure GitHub Pages to use GitHub Actions as the deployment source.
+版本变动记在 [CHANGELOG.md](CHANGELOG.md)。旧版空间界面的历史记录保留在 [refactor-audit.md](docs/refactor-audit.md)。

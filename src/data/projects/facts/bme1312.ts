@@ -8,26 +8,22 @@ export default defineProject({
   featured: true,
   isPublic: true,
   title: {
-    en: 'Multi-contrast MRI Reconstruction from Undersampled Data',
-    zh: '基于欠采样数据的多对比度 MRI 重建',
+    en: 'Reconstructing MRI with a Second Contrast',
+    zh: '多对比度 MRI 重建',
   },
   type: {
     en: 'Course Project',
     zh: '课程项目',
   },
-  course: 'BME1312: Applications of Artificial Intelligence in Medical Imaging',
+  course: { en: 'BME1312 · Applications of Artificial Intelligence in Medical Imaging', zh: 'BME1312 人工智能在医学影像中的应用' },
   year: '2026',
   description: {
-    en:
-      'Deep learning-based accelerated MRI reconstruction using U-Net baselines, multi-modal fusion, unrolled data consistency, wavelet loss, and perceptual objectives.',
-    zh:
-      '基于深度学习的 MRI 加速重建课程项目，涉及 U-Net baseline、多模态融合、unrolled data consistency、wavelet loss 与 perceptual objectives。',
+    en: 'We started with a U-Net that sees only T2. Our second model combines T1 and T2 features and checks the reconstruction against the measured data at each step. We also tested wavelet and perceptual losses.',
+    zh: '基线模型只用 T2 数据训练 U-Net。第二个模型融合 T1 和 T2 的特征，每轮迭代都用实际采集的数据校正重建结果。我们还试了小波域损失和感知损失。',
   },
   summary: {
-    en:
-      'Deep learning-based accelerated MRI reconstruction using U-Net baselines, multi-modal fusion, unrolled data consistency, wavelet loss, and perceptual objectives.',
-    zh:
-      '基于深度学习的 MRI 加速重建课程项目，涉及 U-Net baseline、多模态融合、unrolled data consistency、wavelet loss 与 perceptual objectives。',
+    en: 'A T1 scan gives us a map of the same anatomy. We used it to reconstruct detail in an undersampled T2 scan, then tested how much a small shift changes the score.',
+    zh: 'T2 扫描只采集了部分数据，同一位置的 T1 图像能帮上多少忙？我们还把参考图像平移了 1%，观察评分对错位有多敏感。',
   },
   categories: ['medical-imaging', 'coursework'],
   displayTags: [

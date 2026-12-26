@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createCoastalResidents } from './coastalResidents';
 import { createIslandEcology } from './islandEcology';
+import { createSeaBirds } from './seaBirds';
 import { createStardustDragon } from './stardustDragon';
 import { createHarborAndCave } from './harborAndCave';
 import { createLifeTree } from './lifeTree';
@@ -12,6 +13,7 @@ import { buildIslandTerrain, groundHeight, islandLayout, sampleRoute } from './i
 export function buildHabitat(scene: THREE.Scene) {
   const terrain = buildIslandTerrain(scene);
   const ecology = createIslandEcology(scene);
+  const birds = createSeaBirds(scene);
   const dragon = createStardustDragon(scene);
   const lifeTree = createLifeTree(scene);
   let reducedMotion=false;
@@ -296,14 +298,16 @@ export function buildHabitat(scene: THREE.Scene) {
       1.25,
       0.5,
       1.25,
-      i % 3 === 1 ? "#b36e61" : "#e2d9bb",
+      i % 3 === 1 ? "#c44b30" : "#ece1c2",
     );
   box(8, 3.65, -6, 1.65, 0.18, 1.65, dark);
   for (const x of [7.43, 8.57])
     for (const z of [-6.57, -5.43]) box(x, 4.13, z, 0.1, 0.8, 0.1, dark);
-  box(8, 4.58, -6, 1.65, 0.18, 1.65, "#567e79");
-  box(8, 4.78, -6, 1.16, 0.22, 1.16, "#567e79");
-  box(8, 4.98, -6, 0.7, 0.2, 0.7, "#567e79");
+  box(8, 4.58, -6, 1.65, 0.18, 1.65, "#863b2f");
+  box(8, 4.78, -6, 1.16, 0.22, 1.16, "#d95b35");
+  box(8, 4.98, -6, 0.7, 0.2, 0.7, "#d95b35");
+  box(8, 5.43, -6, .09, .82, .09, dark);
+  box(8.34, 5.64, -6, .63, .28, .06, "#d95b35");
   box(8, 1.15, -5.35, 0.55, 1.2, 0.09, dark);
   offset=new THREE.Vector3();
   const staticMeshes:THREE.InstancedMesh[]=[];
@@ -511,8 +515,15 @@ export function buildHabitat(scene: THREE.Scene) {
   const hand = new THREE.Vector3();
   // Real surface displacement, not just sliding marks on a flat plane.
   // Cover the full orthographic frustum at every orbit angle, including corners.
-  const oceanGeometry = new THREE.PlaneGeometry(240, 240, 160, 160);
+  const oceanGeometry = new THREE.PlaneGeometry(192, 192, 128, 128);
   oceanGeometry.rotateX(-Math.PI / 2);
+  // Keep the original grid around the pier. Space the outer rows farther
+  // apart so even a tall phone sees water all the way to the edge.
+  const offshore = (n: number) => n + Math.sign(n) * 560 * (Math.max(0, Math.abs(n) - 60) / 36) ** 3;
+  const grid = oceanGeometry.attributes.position;
+  for (let i = 0; i < grid.count; i++) {
+    grid.setXYZ(i, offshore(grid.getX(i)), -.84, offshore(grid.getZ(i)));
+  }
   const oceanMaterial = new THREE.MeshPhysicalMaterial({
     color: "#489ead",
     roughness: 0.72,
@@ -524,6 +535,24 @@ export function buildHabitat(scene: THREE.Scene) {
     depthWrite: false,
   });
   const ocean = new THREE.Mesh(oceanGeometry, oceanMaterial);
+  const waveTime = { value: 0 };
+  // Match wave() below, which the boats, ripples and fishing float sample.
+  // The water itself can stay on the GPU instead of uploading two full
+  // vertex buffers every frame.
+  oceanMaterial.onBeforeCompile = shader => {
+    shader.uniforms.waveTime = waveTime;
+    shader.vertexShader = 'uniform float waveTime;\n' + shader.vertexShader
+      .replace('#include <beginnormal_vertex>', `
+        #include <beginnormal_vertex>
+        float a = position.x * 1.6 + position.z * .7 - waveTime * 1.7;
+        float b = position.z * 2.2 - waveTime * 1.1;
+        objectNormal = normalize(vec3(-.136 * cos(a), 1., -.0595 * cos(a) - .099 * cos(b)));
+      `)
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        transformed.y += .085 * sin(a) + .045 * sin(b);
+      `);
+  };
   ocean.receiveShadow = true;
   scene.add(ocean);
   // The opaque water receives lighting at wave height, not on the deeper seabed.
@@ -531,7 +560,7 @@ export function buildHabitat(scene: THREE.Scene) {
     color: "#438b92",
     roughness: 1,
   });
-  const seabedGeometry = new THREE.PlaneGeometry(240, 240);
+  const seabedGeometry = new THREE.PlaneGeometry(1312, 1312);
   seabedGeometry.rotateX(-Math.PI / 2);
   const seabed = new THREE.Mesh(seabedGeometry, seabedMaterial);
   seabed.position.y = -4.2;
@@ -580,7 +609,7 @@ export function buildHabitat(scene: THREE.Scene) {
   // All animation uses one accelerated clock, including water normals and fishing.
   const ambient = scene.children.find((item): item is THREE.HemisphereLight => item instanceof THREE.HemisphereLight)!;
   const sunlight = scene.children.find((item): item is THREE.DirectionalLight => item instanceof THREE.DirectionalLight)!;
-  const daySky = new THREE.Color('#e0eeff'), nightSky = new THREE.Color('#819fc8');
+  const daySky = new THREE.Color('#e0eeff'), nightSky = new THREE.Color('#a0bcf7');
   const daySun = new THREE.Color('#ffe0ab'), duskSun = new THREE.Color('#f6a579');
   const dayWater = new THREE.Color('#489ead'), nightWater = new THREE.Color('#244755');
   const dayBed = new THREE.Color('#438b92'), nightBed = new THREE.Color('#243e51');
@@ -612,10 +641,10 @@ export function buildHabitat(scene: THREE.Scene) {
   return {
     fishery,
     setReducedMotion(reduced:boolean){reducedMotion=reduced;},
-    update: (elapsed: number) => {
+    update: (elapsed: number, fixedSun?: number) => {
       const time = elapsed * 2;
       currentAnimationTime=time;
-      const solarAngle = time * Math.PI * 2 / 90;
+      const solarAngle = fixedSun ?? time * Math.PI * 2 / 90;
       const sunHeight = Math.cos(solarAngle);
       // Orthogonal orbit axes preserve the noon direction while crossing the horizon.
       sunlight.position.set(
@@ -625,11 +654,12 @@ export function buildHabitat(scene: THREE.Scene) {
       );
       const daylight = smooth((sunHeight+.25)/.95);
       const night = 1-daylight;
+      birds.update(reducedMotion ? 0 : elapsed);
       dragon.update(elapsed,night);
       lifeTree.update(reducedMotion?0:elapsed,night);
       harborAndCave.update(elapsed,night);
       scene.userData.daylight = daylight;
-      ambient.intensity=.85+daylight*1.75;
+      ambient.intensity=1.05+daylight*1.55;
       ambient.color.copy(nightSky).lerp(daySky,daylight);
       sunlight.intensity=3.8*smooth(sunHeight/.35);
       sunlight.color.copy(duskSun).lerp(daySun,daylight);
@@ -640,6 +670,10 @@ export function buildHabitat(scene: THREE.Scene) {
       lighthouse.rotation.y=-time*.42;
       beaconMaterial.emissiveIntensity=.7+night*4;
       spotlight.intensity=night*650;
+      // Keep samplers initialized, then skip the shadow pass for the light
+      // below the horizon or the beacon while the lantern is out.
+      sunlight.shadow.autoUpdate = !sunlight.shadow.map || sunlight.intensity > 0;
+      spotlight.shadow.autoUpdate = !spotlight.shadow.map || spotlight.intensity > 0;
       const flicker=.8+.12*Math.sin(time*8.3)+.08*Math.sin(time*13.7);
       fireLight.intensity=(6+night*5)*flicker;
       flames.forEach((flame,i)=>{
@@ -661,22 +695,7 @@ export function buildHabitat(scene: THREE.Scene) {
         puff.rotation.y=rise*.8;
         puff.material.opacity=Math.sin(rise*Math.PI)*.12;
       });
-      const positions = oceanGeometry.attributes.position;
-      for (let i = 0; i < positions.count; i++)
-        positions.setY(i, wave(positions.getX(i), positions.getZ(i), time));
-      positions.needsUpdate = true;
-      const normals = oceanGeometry.attributes.normal;
-      for (let i = 0; i < positions.count; i++) {
-        const x = positions.getX(i),
-          z = positions.getZ(i);
-        const dx = 0.136 * Math.cos(x * 1.6 + z * 0.7 - time * 1.7);
-        const dz =
-          0.0595 * Math.cos(x * 1.6 + z * 0.7 - time * 1.7) +
-          0.099 * Math.cos(z * 2.2 - time * 1.1);
-        const length = Math.hypot(dx, 1, dz);
-        normals.setXYZ(i, -dx / length, 1 / length, -dz / length);
-      }
-      normals.needsUpdate = true;
+      waveTime.value = time;
       rippleOrigins.forEach((p, i) => {
         const x = p.x + Math.sin(time * 0.7 + i) * 0.12;
         rippleTransform.position.set(x, wave(x, p.z, time) + 0.04, p.z);
@@ -792,6 +811,7 @@ export function buildHabitat(scene: THREE.Scene) {
       lifeTree.dispose();
       harborAndCave.dispose();
       ecology.dispose();
+      birds.dispose();
       fishery.dispose();
       terrain.dispose();
       residents.dispose();

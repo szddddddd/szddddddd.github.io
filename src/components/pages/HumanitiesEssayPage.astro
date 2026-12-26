@@ -1,61 +1,152 @@
 ---
-import type { HumanitiesEssay } from '../../data/humanities';
-import type { Lang } from '../../i18n';
-import { getCopy, getPath } from '../../i18n';
-
-interface Props {
-  essay: HumanitiesEssay;
-  lang: Lang;
-}
-
-const { essay, lang } = Astro.props as Props;
-const t = getCopy(lang).humanities;
-const metadata = [
-  { label: t.labels.course, value: essay.course[lang] },
-  { label: t.labels.year, value: essay.year },
-  { label: t.labels.format, value: essay.format[lang] },
-];
+import { getHumanitiesPath, humanitiesEssays, type HumanitiesEssay } from '../../data/humanities';
+import { readingEdition, inlineParts } from '../../data/reading';
+import { getPath, type Lang } from '../../i18n';
+import Icon from '../ui/Icon.astro';
+import '../../styles/pages/humanities.css';
+interface Props { essay: HumanitiesEssay; lang: Lang }
+const { essay, lang } = Astro.props;
+const zh = lang === 'zh';
+const book = readingEdition(essay.slug);
+const next = humanitiesEssays[(humanitiesEssays.indexOf(essay) + 1) % humanitiesEssays.length];
+const index = getPath(lang, 'humanities');
+const notes = book.notes.length > 0;
+const title = zh ? '文章目录' : 'Contents';
+const pdf = zh ? '原稿 PDF' : 'Original PDF';
 ---
-
-<article class="essay-reader page-stack">
-  <header class="essay-reader__masthead">
-    <a class="text-link" href={getPath(lang, 'humanities')}>{t.labels.back}</a>
-    <p class="eyebrow">04 / {t.labels.original} / {essay.number}</p>
-    <h1>{essay.title[lang]}</h1>
-    <p class="essay-reader__subtitle">{essay.shortTitle[lang]}</p>
-    <p class="essay-reader__abstract">{essay.abstract[lang]}</p>
-  </header>
-
-  <div class="essay-reader__layout">
-    <aside class="essay-reader__reference">
-      <dl>
-        {metadata.map((item) => (
-          <div>
-            <dt>{item.label}</dt>
-            <dd>{item.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div>
-        <p class="panel-label">{t.labels.keywords}</p>
-        <ul class="tag-list">
-          {essay.keywords[lang].map((keyword) => <li>{keyword}</li>)}
-        </ul>
+<article class="essay-reader">
+  <a class="text-link return-essays" href={index + '#' + essay.slug}>{zh ? '人文随笔' : 'All essays'}</a>
+  <header class="essay-heading">
+    <div>
+      <p class="meta"><span>{essay.course[lang]}</span><span>{essay.year}</span></p>
+      <h1>{essay.title[lang]}</h1>
+      <p class="essay-subtitle">{essay.shortTitle[lang]}</p>
+      <p class="essay-lead">{essay.abstract[lang]}</p>
+      <div class="inline-links">
+        <a href={essay.pdf} target="_blank" type="application/pdf" rel="noopener">
+          <Icon name="page" size={16}/>{pdf} <span>({book.pages}{zh ? ' 页' : ' pp.'})</span>
+        </a>
       </div>
-      <div>
-        <p class="panel-label">{t.labels.contents}</p>
-        <ol class="essay-reader__contents">
-          {essay.sections.map((section) => <li>{section}</li>)}
-        </ol>
+    </div>
+    <img class="essay-front" style={`view-transition-name: book-${essay.slug}`} src={'/illustrations/essays/' + essay.slug + '.webp'} alt="" width="780" height="996" />
+  </header>
+  <div class="essay-progress" aria-hidden="true"><span></span></div>
+  <div class="reading-room">
+    <aside>
+      <div class="reading-sidebar">
+        <nav class="reader-contents" aria-label={title}>
+          <p>{title}</p>
+          <ol lang="zh-CN">
+            {book.contents.map(item => <li><a href={'#'+item.id}>{item.label}</a></li>)}
+          </ol>
+        </nav>
+        <div class="reader-adjust" hidden>
+          <span>{zh ? '字号' : 'Text size'}</span>
+          <button type="button" class="icon-button" data-resize="-1" aria-label={zh ? '缩小字号' : 'Decrease text size'}><Icon name="minus" size={18}/></button>
+          <button type="button" class="icon-button" data-resize="1" aria-label={zh ? '放大字号' : 'Increase text size'}><Icon name="plus" size={18}/></button>
+        </div>
+        <p class="essay-tags">{essay.keywords[lang].join(' · ')}</p>
       </div>
     </aside>
+    <div class="reading-text" lang="zh-CN" id="essay-document-title" tabindex="-1">
+      <p class="reader-byline">
+        <span>{!zh ? essay.title.zh : '宋梓冬'}</span>
+        <span>{!zh ? '宋梓冬 · ' : ''}{essay.format.zh} · {essay.year}</span>
+      </p>
+      {book.blocks.map(block =>
+        block.kind === 'h2' ? <h2 id={block.id}>{block.text.replace(/：$/,'')}</h2> :
+        block.kind === 'h3' ? <h3>{block.text}</h3> :
+        block.kind === 'reference' ? (
+          <p class="bibliography" id={block.id}>
+            {notes ? block.text : (
+              <>
+                <a href={'#cite-' + block.id?.split('-')[1]} title="返回引用处">
+                  {block.text.match(/^\[\d+\]/)?.[0]}
+                </a>{block.text.replace(/^\[\d+\]/, '')}
+              </>
+            )}
+          </p>
+        ) : (
+          <p class:list={{ 'original-keywords': block.kind === 'keywords' }} id={block.id}>
+            {inlineParts(block.text).map(part => part.citation ? (
+              <sup><a id={'cite-'+part.citation} href={'#'+(notes ? 'note-' : 'reference-')+part.citation}
+                aria-describedby={(notes ? 'note-' : 'reference-')+part.citation}
+                aria-label={part.text + ' · 注释 ' + part.citation}>{part.text}</a></sup>
+            ) : part.text)}
+          </p>
+        )
+      )}
+      {notes && <section class="endnotes" aria-labelledby="footnotes">
+        <h2 id="footnotes">注释</h2>
+        {book.notes.map((note,i) => <p class="bibliography" id={'note-'+(i+1)}>
+          <a href={'#cite-'+(i+1)} title={'回到第 ' + (i+1) + ' 处引用'}>{note.match(/^(?:\d+|[①-⑳])/)?.[0]}</a>{note.replace(/^(?:\d+|[①-⑳])/, '')}
+        </p>)}
+      </section>}
+      <div class="essay-colophon">
 
-    <section class="essay-reader__document" aria-labelledby="essay-document-title">
-      <div class="essay-reader__document-bar">
-        <p id="essay-document-title" class="panel-label">{t.labels.document}</p>
-        <a class="text-link" href={essay.pdf} target="_blank" rel="noreferrer" data-astro-reload>{t.labels.openPdf}</a>
+        <p>宋梓冬 · {essay.year} · <a class="prose-link" href={essay.pdf} target="_blank" rel="noopener">PDF</a></p>
       </div>
-      <iframe src={essay.pdf} title={`${essay.title[lang]} PDF`} loading="eager"></iframe>
-    </section>
+    </div>
   </div>
+  <footer class="essay-tail">
+    <a class="text-link" href={index}>{zh ? '全部文章' : 'All essays'}</a>
+    <a class="text-link" href={getHumanitiesPath(lang, next.slug)}>{next.title[lang]}</a>
+  </footer>
 </article>
+<div class="margin-note" hidden lang="zh-CN" aria-hidden="true"></div>
+
+<script>
+  import { previewCitations } from '../../lib/previewCitations';
+  const text = document.querySelector<HTMLElement>('.reading-text');
+  const toolbar = document.querySelector<HTMLElement>('.reader-adjust');
+  if (text && toolbar) {
+    previewCitations(text);
+    let zoom = 0;
+    try { zoom = Math.max(-1,Math.min(4,Number(localStorage.getItem('essay-size')) || 0)); } catch {}
+    const controls = [...toolbar.querySelectorAll<HTMLButtonElement>('button')];
+    const applySize = () => {
+      text.style.setProperty('--size-offset', zoom * 0.09375 + 'rem');
+      controls[0].disabled = zoom <= -1;
+      controls[1].disabled = zoom >= 4;
+    };
+    toolbar.hidden = false;
+    controls.forEach(control => control.addEventListener('click', () => {
+      const before = text.getBoundingClientRect();
+      zoom += Number(control.dataset.resize);
+      applySize();
+      if (before.top < 0) {
+        const after = text.getBoundingClientRect();
+        window.scrollBy({top: after.top - before.top * after.height / before.height,behavior:'instant'});
+      }
+      try { localStorage.setItem('essay-size',String(zoom)); } catch {}
+      measure();
+    }));
+    applySize();
+    const bar = document.querySelector<HTMLElement>('.essay-progress span')!;
+    const items = [...document.querySelectorAll<HTMLAnchorElement>('.reader-contents a')];
+    const headings = items.map(a=> document.getElementById(a.hash.slice(1))!);
+    let pending = false;
+    let current = -1;
+    function measure() {
+      pending = false;
+      const box = text!.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0,(innerHeight*.72-box.top)/box.height));
+      bar.style.transform = 'scaleX('+progress+')';
+      const next = headings.findLastIndex(h=> h.getBoundingClientRect().top <= innerHeight*.26);
+      if (next !== current) {
+        items[current]?.removeAttribute('aria-current');
+        items[next]?.setAttribute('aria-current','location');
+        current = next;
+      }
+    }
+    const queue = () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(measure);
+    };
+    new ResizeObserver(queue).observe(text);
+    window.addEventListener('scroll',queue,{passive:true});
+    window.addEventListener('resize',queue);
+    measure();
+  }
+</script>

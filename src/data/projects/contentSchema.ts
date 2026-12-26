@@ -18,6 +18,8 @@ export type ProjectDocument = Readonly<{
 export type ProjectValueRef = string;
 
 export type ProjectContentBlock =
+  | Readonly<{ type: 'slice-comparison' | 'red-envelope-study' }>
+  | Readonly<{ type: 'mask-study'; image: ProjectValueRef; regions: ProjectValueRef }>
   | Readonly<{ type: 'group'; className: string; blocks: readonly ProjectContentBlock[] }>
   | Readonly<{ type: 'bullet-panel'; items: ProjectValueRef; label?: ProjectValueRef; className?: string }>
   | Readonly<{ type: 'narrative'; text: ProjectValueRef; label?: ProjectValueRef; className?: string }>
@@ -25,12 +27,12 @@ export type ProjectContentBlock =
   | Readonly<{ type: 'card-grid'; items: ProjectValueRef; label?: ProjectValueRef; className?: string; cardClassName?: string }>
   | Readonly<{ type: 'metric-cards'; items: ProjectValueRef; className?: string; ariaLabel?: ProjectValueRef }>
   | Readonly<{ type: 'metric-table'; columns: ProjectValueRef; rows: ProjectValueRef; className?: string; ariaLabel: string }>
-  | Readonly<{ type: 'gallery'; items: ProjectValueRef; className?: string; figureClassName?: string; start?: number }>
+  | Readonly<{ type: 'gallery'; items: ProjectValueRef; className?: string; figureClassName?: string; start?: number; omit?: readonly number[] }>
   | Readonly<{ type: 'highlight'; items: ProjectValueRef; label?: ProjectValueRef; className?: string }>
   | Readonly<{ type: 'future-grid'; items: ProjectValueRef }>
   | Readonly<{ type: 'math-panel'; formula: ProjectValueRef; intro?: ProjectValueRef; highlights?: ProjectValueRef; label?: ProjectValueRef }>
   | Readonly<{ type: 'links'; text?: ProjectValueRef; links: readonly (keyof ProjectLinkSet)[]; className?: string }>
-  | Readonly<{ type: 'shadertoy-gallery'; labels: ProjectValueRef }>;
+  | Readonly<{ type: 'shadertoy-gallery' }>;
 
 export type ProjectContentSection = Readonly<{
   id?: string;

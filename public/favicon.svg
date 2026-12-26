@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Site mark">
-  <rect width="64" height="64" rx="16" fill="#080b12"/>
-  <circle cx="42" cy="22" r="18" fill="#7dd3fc" opacity="0.68"/>
-  <circle cx="24" cy="42" r="20" fill="#c084fc" opacity="0.58"/>
-  <path d="M18 36h28M18 28h28" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" opacity="0.86"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g stroke="#233633" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M15 52 22 24h20l7 28Z" fill="#fff9e9"/>
+    <path d="M19.4 34h25.2l2.2 9H17.2Z" fill="#e26039" stroke="none"/>
+    <path class="lantern" d="M24 25V11h16v14" fill="#ffe19c"/>
+    <path d="M19 13 32 4l13 9ZM32 4V1m0 13v10M17 24h30v4H17Zm12 29v-6h6v6" fill="#db542e"/>
+    <path d="M15 52 22 28h20l7 24" fill="none"/>
+    <path class="tide" d="M5 54q5 3 11 0t11 0 11 0 11 0 11 0M10 60q5 3 11 0t11 0 11 0 11 0" stroke="#327675" fill="none"/>
+    <path class="glint" d="M15 16 6 13m9 8-9 1m43-6 9-3m-9 8 9 1" stroke="#e26039"/>
+  </g>
 </svg>

@@ -1,0 +1,88 @@
+/* The three profile views also work as A4 handouts. */
+.print-address { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  :root, :root[data-theme="dark"] {
+    --sheet: white; --rule: #b6b9ae; --accent: #974024; --wash: #f5f5f0;
+    --coral: #b8472c; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  html body[data-page] { min-height: 0; color: #202521; }
+  body:where([data-page=home],[data-page=about],[data-page=publications]) .site-footer {
+    display: flex !important; margin-top: 6mm; padding: 3.5mm 0 0; justify-content: space-between;
+    font-size: 8.8pt; gap: 3mm; align-items: center; line-height: 1.25;
+  }
+  body .site-footer .footer-email { flex-basis: auto; order: 0; }
+  body .site-footer .print-address { display: block; }
+  body .site-footer .back-to-port, body archive-filters { display: none; }
+  #main-content .page-heading { padding: 0 0 6mm; }
+  #main-content .page-heading h1 { font-size: 24pt; line-height: 1.25; }
+  #main-content .page-heading p { font-size: 10.5pt; line-height: 1.4; margin-top: 2mm; }
+  #main-content .section-cap { margin-bottom: 3.5mm; }
+  #main-content .section-cap h2 { font-size: 16pt; }
+  #main-content .section-cap .text-link { font-size: 9pt; padding: 0; }
+  #main-content .personal-name { font-size: 30pt; margin-bottom: 3mm; }
+  #main-content .contact-links { gap: 4mm; margin-top: 3mm; }
+  #main-content .contact-links a { font-size: 9pt; min-height: 0; padding: 0; gap: 1.5mm; }
+  #main-content .contact-links .icon { width: 4mm; height: 4mm; }
+
+  #main-content .home-intro {
+    display: grid; grid-template-columns: 46% 54%; gap: 0; padding: 0 0 5mm;
+    break-inside: avoid; align-items: center;
+  }
+  #main-content .bio { padding-block: 1mm; }
+  #main-content .bio-copy { font-size: 10pt; line-height: 1.53; width: 100%; }
+  #main-content .home-art { width: 100%; margin: 0; }
+  #main-content .day-print { display: block !important; visibility: visible !important; }
+  #main-content :is(.night-print, .turntable, .island-caption, canvas, video, dialog) { display: none !important; }
+  #main-content .home-selected { padding-top: 5mm; }
+  #main-content .preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4.5mm; }
+  #main-content .preview-copy { padding: 2.5mm 0 0; }
+  #main-content .preview-copy .meta { font-size: 7.5pt; }
+  #main-content .preview-copy h3 { margin: 1.1mm 0; font-size: 13.5pt; }
+  #main-content .preview-copy .preview-caption { font-size: 9.4pt; line-height: 1.48; }
+  #main-content .home-writing {
+    display: grid; grid-template-columns: 1.23fr 1fr; gap: 5%;
+    margin-top: 6mm; padding-top: 5mm; break-inside: avoid;
+  }
+  #main-content .writing-list a { font-size: 9pt; min-height: 14mm; padding: 2.2mm 0; gap: 2.8mm; line-height: 1.35; }
+  #main-content .writing-list time { font-size: 7.5pt; }
+  #main-content .desk { --fan: 34mm; margin: 0; }
+  #main-content .desk-book { min-height: 7mm; font-size: 8.6pt; padding: 1mm 0; gap: 2mm; }
+  #main-content .desk-book .print { top: 3mm; }
+
+  #main-content .about-intro { display: grid; grid-template-columns: 1fr 45mm; gap: 9mm; padding: 0 2mm 6mm 0; align-items: center; }
+  #main-content .about-portrait { width: 100%; padding: 2mm; }
+  #main-content .biography { grid-row: 1; }
+  #main-content .biography p { margin-top: 2.5mm; font-size: 10pt; line-height: 1.55; }
+  #main-content #contact { margin-top: 3mm; }
+  #main-content .about-block { padding-top: 5mm; }
+  #main-content .about-block + .about-block { margin-top: 6mm; }
+  #main-content .directions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; padding: 0; }
+  #main-content .directions p { margin-block: 2mm; }
+  #main-content .about-block :is(p,a,time) { font-size: 9.6pt; line-height: 1.48; }
+  #main-content .about-block h3 { font-size: 12.5pt; line-height: 1.35; }
+  #main-content .honor { display: grid; grid-template-columns: 12mm 1fr auto; gap: 4mm; padding-block: 4mm; }
+  #main-content .honor > a { grid-column: 3; }
+  #main-content .honor .honor-team { margin-top: 1.3mm; font-size: 8.7pt; }
+
+  #main-content .publication-item {
+    display: grid; grid-template-columns: 37mm minmax(0, 1fr) 26mm;
+    align-items: center; gap: 5mm; padding-block: 5mm;
+  }
+  #main-content .publication-item:last-child { padding-bottom: 0; }
+  #main-content .leaves { grid-area: 1/1; height: 23.5mm; padding: 0; }
+  #main-content .publication-copy { grid-area: 1/2; }
+  #main-content .publication-copy :is(.byline,.authors) { font-size: 8.6pt; line-height: 1.38; }
+  #main-content .publication-copy h2 { margin-top: 1.4mm; font-size: 12pt; line-height: 1.21; }
+  #main-content .publication-copy .authors { margin-top: 1.3mm; }
+  #main-content .publication-copy .inline-links { display: none; }
+  #main-content .publication-item .pdf { grid-area: 1/3; display: grid; justify-self: end; gap: 1.5mm; padding: 0; }
+  #main-content .publication-item .format { font-size: 9.3pt; }
+  #main-content .publication-item .size { font-size: 7.6pt; }
+
+  #main-content :is(.project-preview,.work-row,.note,.book,.hero,.honor,.essay-heading) { break-inside: avoid; }
+  #main-content .essay-heading { padding-bottom: 7mm; gap: 10mm; }
+  #main-content .essay-heading h1 { font-size: 23pt; }
+  #main-content .study-print :is(button,.film-control), #main-content .toy-stage button { display: none; }
+  #main-content .toy-stage img, #main-content .study-print img, #main-content cover-study img { opacity: 1 !important; visibility: visible !important; }
+}

@@ -10,7 +10,9 @@ export const sites={
   moon:{x:-39,y:5.8,z:-3,angle:.4,height:43,v:14,h:15.7,zh:'弦月峰',en:'Crescent Peak'},
 } as const;
 export type View={x:number;y:number;z:number;angle:number;height:number;v:number;h:number};
-export const portraitChart:View={ x:6,y:2.5,z:6,angle:1.78,height:74,v:46,h:39.5 };
+// Look down the strait on a phone. Leave the whale and the rays on
+// opposite sides of the port, within reach without panning.
+export const portraitChart:View={ x:2.2,y:2.5,z:.85,angle:2.13,height:76,v:48,h:48.3 };
 export type Site=keyof typeof sites;
 export type Region=Exclude<Site,'chart'>;
 export type Lair='reef'|'vault'|'moon';

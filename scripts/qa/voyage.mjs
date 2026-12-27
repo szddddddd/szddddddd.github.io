@@ -5,7 +5,7 @@ import { launch, serve } from './server.mjs';
 const site=await serve(), browser=await launch(true);
 const issues=[];
 async function sail(width,height,zh) {
-  const phone=width<=530;
+  const phone=Math.min(width,height)<=530;
   const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:phone});
   p.setDefaultTimeout(15000);
   p.on('pageerror',e=>issues.push(e.message));
@@ -67,7 +67,8 @@ async function sail(width,height,zh) {
       const v=s.focusPoint.clone().project(s.camera),r=s.canvas.getBoundingClientRect();
       return r.top+r.height*(1-v.y)/2;
     });
-    if(height>540)assert(y<top.y-8,'Dialogue covers '+id+' at '+width);
+    if(width<=530||height>640)assert(y<top.y-8,'Dialogue covers '+id+' at '+width);
+    else assert(top.x+top.width<width/2-8,'Side dialogue covers '+id+' at '+width);
     const first=await c('.isle-voice p').innerText();
     await click('[data-log=more]');
     assert.notEqual(first,await c('.isle-voice p').innerText());
@@ -83,8 +84,12 @@ async function sail(width,height,zh) {
     await viewportCheck();
     const t=await view.evaluate(s=>s.time);
     assert(await view.evaluate(s=>!s.voyage.music.context));
-    await click('.island-sound');
-    await p.waitForFunction(()=>document.querySelector('voxel-habitat').voyage.music.context?.state==='running');
+    if(await p.evaluate(()=>typeof window.AudioContext==='function')){
+      await click('.island-sound');
+      await p.waitForFunction(()=>document.querySelector('voxel-habitat').voyage.music.context?.state==='running');
+    }else{
+      assert.equal(await c('.island-sound').count(),0,'Unavailable audio should not leave a dead control');
+    }
     await click('.log-opener');
     assert.equal(await c('[data-greet]').count(),10);
     await p.keyboard.press('Escape');
@@ -124,7 +129,7 @@ async function sail(width,height,zh) {
     await click('.log-opener');await click('.isle-log [data-log=rays]');
     assert(await view.evaluate(s=>s.voyage.watching));
     await click('.compass');
-    if(!phone)await point('rays');
+    await point('rays');assert(await view.evaluate(s=>s.voyage.watching));
     await click('.log-opener');await click('[data-greet=scribe]');
     await check('vault');assert(await c('.isle-voice').isVisible());
     await click('[data-close]');
@@ -145,5 +150,6 @@ try{
   await sail(1440,900,true);
   await sail(390,844,false);
   await sail(320,568,true);
+  await sail(568,320,false);
   assert.deepEqual(issues.slice(0,3),[]);
 }finally{await browser.close();site.close();}

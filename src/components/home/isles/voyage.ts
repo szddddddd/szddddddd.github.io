@@ -238,7 +238,7 @@ export class Voyage {
 
   clearHint() { this.ui.hint(''); }
 
-  pick(e:PointerEvent,camera:THREE.OrthographicCamera,go:boolean) {
+  pick(e:MouseEvent,camera:THREE.OrthographicCamera,go:boolean) {
     const r=(e.currentTarget as HTMLElement).getBoundingClientRect();
     const x=e.clientX-r.left, y=e.clientY-r.top;
     const px=r.height*camera.zoom/(camera.top*2);

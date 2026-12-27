@@ -91,6 +91,7 @@ export class VoxelHabitat extends HTMLElement {
   private needle!: SVGGElement;
   private activePointers = new Map<number, THREE.Vector2>();
   private drag?: Drag;
+  private tapReady = false;
   private pinch?: { distance: number; zoom: number; focus: THREE.Vector3; x: number; y: number };
   private harborObjects = new Map<string, THREE.Object3D>();
 
@@ -275,6 +276,7 @@ export class VoxelHabitat extends HTMLElement {
     this.canvas.addEventListener('pointerup', this.onPointerEnd, options);
     this.canvas.addEventListener('pointercancel', this.onPointerEnd, options);
     this.canvas.addEventListener('lostpointercapture', this.onPointerEnd, options);
+    this.canvas.addEventListener('click', this.onTap, options);
     this.canvas.addEventListener('pointerleave', () => { if (!this.drag) this.hover(undefined); }, options);
     this.canvas.addEventListener('keydown', this.onKeydown, options);
     this.dataset.ready = '';
@@ -409,12 +411,18 @@ export class VoxelHabitat extends HTMLElement {
     this.spin = 0;
     this.zoomAnchor = undefined;
     this.activePointers.clear();
+    this.tapReady = false;
     this.pinch = this.drag = undefined;
     this.hover(undefined);
   }
 
   private zoomFor(view: View) {
-    if (view === sites.chart || view === portraitChart) return 1.07;
+    if (view === sites.chart || view === portraitChart) {
+      // On short landscape screens the peak and the reef would otherwise
+      // land under the two rows of controls. Only inset the initial chart.
+      const available = this.viewWidth > 530 ? (this.viewHeight - 112) / this.viewHeight : 1;
+      return 1.07 * THREE.MathUtils.clamp(available / .78, .78, 1);
+    }
     return Math.min(this.camera.top / view.v, this.camera.right / view.h);
   }
 
@@ -557,6 +565,7 @@ export class VoxelHabitat extends HTMLElement {
   };
 
   private onPointerDown = (event: PointerEvent) => {
+    this.tapReady = false;
     if (event.button !== 0 && !(this.expanded && event.button === 2)) return;
     this.interruptReturn();
     this.voyage?.clearHint();
@@ -624,17 +633,22 @@ export class VoxelHabitat extends HTMLElement {
       const since = event.timeStamp - this.drag.lastTime;
       this.spin = since < 100 ? this.drag.velocity * Math.exp(-since / 60) : 0;
     }
-    if (event.type === 'pointerup' && !this.drag.moved && !this.drag.pan && event.button === 0) {
-      if (this.expanded) {
-        const action = this.pick(event);
-        if (action) this.fisheryAction(action);
-        else this.voyage?.pick(event, this.camera, true);
-      } else this.expand();
-    }
+    this.tapReady = event.type === 'pointerup' && !this.drag.moved && !this.drag.pan && event.button === 0;
     this.drag = undefined;
   };
 
-  private pick(event: PointerEvent): FisheryAction | undefined {
+  // Touch browsers hit-test again for click after pointerup. Opening a
+  // dialogue in pointerup could put its close button under that same tap.
+  private onTap = (event: MouseEvent) => {
+    if (!this.tapReady) return;
+    this.tapReady = false;
+    if (!this.expanded) { void this.expand(); return; }
+    const action = this.pick(event);
+    if (action) this.fisheryAction(action);
+    else this.voyage?.pick(event, this.camera, true);
+  };
+
+  private pick(event: MouseEvent): FisheryAction | undefined {
     if (!this.habitat || this.voyage?.cellar) return;
     const rect = this.canvas.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
@@ -709,7 +723,7 @@ export class VoxelHabitat extends HTMLElement {
     // lines of touch controls and the actual height of translated dialogue.
     const w=this.viewWidth,h=this.viewHeight;
     let lift=0;
-    if(this.expanded && !(w>=535 && h<=540)) {
+    if(this.expanded && !(w>530 && h<=640)) {
       if(w<=890)lift=w<=530?34:22;
       const top=this.voyage?.speechTop;
       if(top!==undefined && (w<=890 || h<=750))lift=Math.max(lift,(h-top-76)/2);

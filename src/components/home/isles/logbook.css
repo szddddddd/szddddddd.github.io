@@ -153,8 +153,14 @@ html[data-motion=enabled] .island-room .chart-marks svg { animation:sea-sway 2.9
   .island-room .log-stars { gap:.23rem; }
   .island-room .isle-log section { padding-inline:.74rem; }
 }
-@media (max-height:540px) and (min-width:535px) {
-  .island-room[data-site] .room-top { top:.6rem; inset-inline:.68rem; }
+@media (max-height:640px) and (min-width:531px) {
+  .island-room[data-site] .room-top { top:.38rem; inset-inline:.68rem; align-items:center; }
+  .island-room[data-site] .chart-label { gap:.44rem; }
+  .island-room[data-site] .chart-label > div { display:flex; gap:.5rem; align-items:center; }
+  .island-room[data-site] .chart-label h2 { padding:0; font-size:1.2rem; }
+  .island-room[data-site] .chart-label h2:lang(zh) { font-size:1.04rem; }
+  .island-room[data-site] .compass { width:2.62rem; height:2.62rem; }
+  .island-room[data-site] .room-view { --chart-wash:21rem 4.4rem at 9.5rem 1.1rem; }
   .island-room[data-site] .room-bottom { flex-direction:row; inset:auto .68rem .64rem; align-items:flex-end; }
   .island-room[data-site] .room-tools { margin-right:0; }
   .island-room[data-site] .voyage-note { position:absolute; bottom:3.6rem; right:0; }
@@ -165,7 +171,7 @@ html[data-motion=enabled] .island-room .chart-marks svg { animation:sea-sway 2.9
   .island-room .isle-voice .ink-stamp { display:none; }
 }
 
-@media (max-height:540px) and (min-width:535px) and (max-width:650px) {
+@media (max-height:640px) and (min-width:531px) and (max-width:650px) {
   .island-room .sea-chart button { padding:0 .24rem; }
   .island-room .isle-log article { display:grid; }
   .island-room .isle-log { width:96vw; }
@@ -177,13 +183,13 @@ html[data-motion=enabled] .island-room .chart-marks svg { animation:sea-sway 2.9
   .island-room .isle-voice div button { padding-top:.25rem; }
 }
 .island-room[data-site] .room-view::after {
-  background:radial-gradient(ellipse 22rem 9rem at left top,rgb(var(--wash-edge)/.97) 12%,rgb(var(--wash-edge)/.62) 54%,transparent);
+  background:radial-gradient(ellipse var(--chart-wash,17rem 6.9rem at 6.4rem 1.8rem),rgb(var(--wash-edge)/.91) 10%,rgb(var(--wash-edge)/.76) 48%,transparent 98%);
 }
 .island-room[data-site=vault] { --wash-edge:15 17 36; }
 
 .island-room .island-sound[aria-pressed=false] .ringing,
 .island-room .island-sound[aria-pressed=true] .quiet { display:none; }
-@media (max-width:390px) {
+@media (max-width:390px), (max-height:640px) and (min-width:531px) {
   .island-room[data-site] .sky-option span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
   .island-room[data-site] .sky-option { width:2.36rem; justify-content:center; }
   .island-room[data-site] .room-top :is(.sky-option,.room-options .icon-button) { min-width:2.28rem; width:2.28rem; }

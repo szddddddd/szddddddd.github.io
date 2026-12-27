@@ -38,6 +38,16 @@ A pre-paint script reads the theme, motion preference and system reduced-motion 
 - `FigureViewer.astro` enhances source links with a native dialog, keyboard navigation, zoom and panning. `src/lib/gestures.ts` only intercepts predominantly horizontal gestures on participating surfaces. Vertical scroll and pinch remain available in the article.
 - `scripts/prepare-previews.mjs` writes disposable, content-addressed WebPs to `public/previews/` and dimensions to `.astro/previews.json`. Original figures remain intact. [Artwork workflow](docs/art.md)
 
+## The Lantern Isles
+
+The home renderer adds the mill, grove, lanterns and two new villagers from `isles/port.ts`. The bounds of the original terrain, including the passage through the cliff, are unchanged. `strata.ts` builds exposed faces around the individual solid intervals of each voxel column. `troupe.ts` batches ordinary box parts of the original rigs and keeps the pivots for picking and animation.
+
+Opening the chart loads `isles/voyage.ts`, including its control styles, bilingual dialogue and offshore models. `world.ts` schedules the separate islands and culls them against the orthographic frustum. The vault has its own scene and light rig. Only one scene renders per frame. The same clock drives the sea, lamps, flight paths and gesture transitions. The poster remains interactive on machines using software WebGL until a visitor requests the 3D view. Without WebGL the turntable stays available.
+
+A small local integer under `lantern-isles.v1` stores three groups of three signals and one discovery bit. Completing the chart unlocks the whale for future visits, even when replaying an encounter. The world works in memory when storage is unavailable. Web Audio starts only on an explicit tap of the sound switch and closes on exit.
+
+`scripts/verify-voyage.mjs` checks route clearance, mesh counts, rig transforms, storage and disposal. `scripts/qa/voyage.mjs` uses the actual projected world positions in the browser to test desktop and touch input at three resolutions. Both run within the regular site commands.
+
 ## Checks
 
 From the repository root, run `npm test`. The static verifier checks case-sensitive targets, fragments, duplicate IDs, accessible ID references, source files, equations, alternates, sitemap entries and old report links. If `.workshop/original/pages.json` and `manifest.json` are present it additionally compares the baseline route and asset inventory. CI has no dependency on these private files.

@@ -1,0 +1,190 @@
+/* All of the sea chart, including its typography and paper, stays inside
+   the expanded illustration. */
+.island-room[data-site] {
+  --page: #fffae9;
+  --type: #302e2b;
+  --faint: #73614e;
+  --seal: #9e3118;
+  --edge: #5336182a;
+  --under: 0 2px 0 #3b261528, 0 4px 14px #1129271f;
+  --paper: var(--page);
+  --ink: var(--type);
+  --accent: var(--seal);
+  --line: var(--edge);
+  color-scheme: light;
+}
+.island-room[data-site][data-night] {
+  --page: #222736;
+  --type: #fff5d9;
+  --faint: #d7c6aa;
+  --seal: #ffb76e;
+  --edge: #ffdba22a;
+  --under: 0 2px 0 #0005, 0 3px 16px #1a0d2233;
+}
+.island-room[data-site] [hidden],
+.island-room[data-site] .room-help,
+.island-room[data-site=vault] [data-sky],
+.island-room[data-site]:not([data-site=home],[data-site=chart]) :is(.fishery-actions,.voyage-note),
+.island-room .isle-actions:empty { display:none }
+.island-room[data-site] :is(.room-tools,.sea-chart,.log-opener,.isle-voice,.voyage-note,.chart-tip) {
+  color:var(--type); background:var(--page); box-shadow:var(--under); border-radius:.52rem;
+}
+.island-room .room-top [data-close] { order:2; }
+.island-room .log-opener {
+  pointer-events:auto; display:flex; gap:.54rem; align-items:center; align-self:flex-start;
+  font-size:.92rem; font-weight:590; margin-left:auto; min-height:2.62rem; padding:0 .9rem;
+}
+.island-room .log-opener[data-lit] { box-shadow:var(--under),0 0 0 2px #f6ba4d; }
+.island-room .ink-stamp { flex-shrink:0; vertical-align:middle; overflow:visible; transition: transform .28s var(--ease); }
+.island-room .sea-chart {
+  display:flex; align-items:stretch; gap:.2rem; padding:.28rem; pointer-events:auto;
+  order:-1; flex-shrink:0;
+}
+.island-room .sea-chart button,.island-room .isle-actions button {
+  display:flex; align-items:center; justify-content:center; gap:.52rem; padding:0 .81rem;
+  font-weight:570; font-size:.92rem; min-height:2.5rem; border-radius:.28rem;
+}
+.island-room .sea-chart [aria-pressed=true] { background:var(--edge);color:var(--seal) }
+.island-room .isle-actions { display:flex; align-items:center; gap:.14rem; }
+.island-room .isle-actions button[data-port=keep] { color:var(--faint);font-size:.86rem }
+.island-room .log-stars { display:inline-flex; align-items:center; gap:.32rem; margin-inline:.2rem }
+.island-room .log-stars i {
+  width:.55rem; height:.55rem; transform:rotate(45deg); box-shadow:inset 0 0 0 1.3px var(--faint);
+}
+.island-room .log-stars .lit { background:#ffbb38; box-shadow:inset 0 0 0 1.3px #b56012, 0 0 6px #ff9c3488; }
+.island-room .chart-marks, .island-room .chart-tip, .island-room .chart-status { position:absolute; inset:0; pointer-events:none }
+.island-room .chart-status { clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+.island-room .chart-tip {
+  inset:0 auto auto 0; translate:-50% calc(-100% - 1rem);
+  padding:.35rem .76rem; font-weight:570; font-size:.84rem; white-space:nowrap;
+}
+.island-room .chart-tip::after {
+  content:''; position:absolute; top:100%; left:50%; width:.67rem; height:.67rem; background:inherit;
+  transform:translate(-50%,-50%) rotate(45deg);
+}
+.island-room .chart-marks { z-index:0; }
+.island-room .chart-marks span {
+  display:block; position:absolute; top:0; left:0; translate:-50% -100%;
+  opacity:.96; filter:drop-shadow(0 2px 1px #15223950); line-height:1;
+}
+.island-room .chart-marks svg { width:1.32rem; height:auto; }
+.island-room .chart-marks .spark svg { width:1.09rem; }
+html[data-motion=enabled] .island-room .chart-marks svg { animation:sea-sway 2.9s ease-in-out infinite; }
+@keyframes sea-sway { 0%,100%{ transform:translateY(-1px) } 50%{ transform:translateY(-5px) } }
+.island-room .isle-voice {
+  position:absolute; display:flex; align-items:start; justify-content:start; gap:1rem;
+  width:min(26rem,100% - 2.1rem); line-height:1.54; left:50%; transform:translateX(-50%);
+  bottom:5.75rem; padding:1.04rem 2.7rem 1.02rem 1.15rem;
+  font-size:.94rem; text-align:start; border:1px solid var(--edge);
+}
+.island-room .isle-voice p { margin:.19rem 0 0; color:inherit }
+.island-room .isle-voice .ink-stamp { width:2.8rem; height:auto; margin-top:.14rem }
+.island-room .isle-voice b,.island-room .isle-log h3 { font:600 1.32rem/1.25 var(--serif); letter-spacing:-.02em }
+.island-room .isle-voice b:lang(zh) { font-size:1.07rem;letter-spacing:.05em }
+.island-room .isle-voice div button { color:var(--seal); font-size:.9em; font-weight:600; display:block; padding-top:.44rem; }
+.island-room .isle-voice [data-log=dismiss], .island-room .log-close {
+  position:absolute; top:.25rem; right:.25rem; width:2.5rem; height:2.5rem; display:grid; place-items:center;
+}
+.island-room .isle-log {
+  color:var(--type); background:var(--page); border:0; padding:0; border-radius:.64rem;
+  margin:auto; width:min(48rem,95vw); max-width:none; max-height:90dvh; box-shadow:0 8px 38px #0d131c55;
+  overscroll-behavior:contain;
+}
+.island-room .isle-log::backdrop { background:#07152288; }
+.island-room .isle-log article { display:grid; grid-template-columns:.94fr 1.06fr; }
+.island-room .isle-log section { padding:2rem 1.72rem 1.65rem; text-align:left; }
+.island-room .isle-log section+section { box-shadow:inset 1px 0 var(--edge); background:linear-gradient(to right,#603e1910,transparent 7%); }
+.island-room .isle-log h3 { display:flex; align-items:center; gap:.7rem; font-size:1.62rem; margin:0 0 1rem; color:inherit; }
+.island-room .isle-log h3:lang(zh) { font-size:1.39rem;letter-spacing:.05em }
+.island-room .isle-log p { font-size:.94rem; margin:0 0 .96rem; color:inherit; line-height:1.65; }
+.island-room .log-lamps, .island-room .log-folk { display:grid; gap:.5rem }
+.island-room .log-folk { grid-template-columns:1fr 1fr; gap:.7rem .35rem }
+.island-room .isle-log article section button {
+  min-height:3.2rem; display:flex; align-items:center; gap:.77rem; border-radius:.32rem;
+  line-height:1.28; text-align:left; font-size:.94rem; padding:.37rem .39rem;
+}
+.island-room .isle-log small { display:block; color:var(--faint); font-size:.8rem; margin-top:.21rem; }
+.island-room .log-pilot { margin-top:1.3rem; line-height:1.52; }
+.island-room .log-lamps .log-stars { margin-left:auto; }
+.island-room .log-whale { color:var(--seal); font-weight:580;}
+.island-room .log-folk .ink-stamp { width:2.21rem; height:2.21rem; }
+@media (hover:hover) {
+  .island-room :is(.log-opener,.sea-chart button,.isle-actions button,.isle-voice button,.isle-log button):hover { color:var(--seal) }
+  .island-room .isle-log section button:hover { background:var(--edge); }
+  .island-room button:hover .ink-stamp { transform:translateY(-2px) rotate(-5deg); }
+}
+@media (max-width:1060px) {
+  .island-room .sea-chart button { padding:0 .62rem; gap:.36rem; font-size:.85rem; }
+}
+@media (max-width:970px) {
+  .island-room .sea-chart button { padding:0 .47rem; }
+}
+@media (max-width:890px) {
+  .island-room[data-site] .room-bottom { gap:.48rem; }
+  .island-room .sea-chart { order:1; }
+  .island-room .isle-voice { bottom:calc(8.04rem + max(1rem,env(safe-area-inset-bottom))); }
+  .island-room .isle-actions button { font-size:.85rem; padding:0 .58rem; }
+  .island-room .log-opener { padding:0 .64rem; }
+}
+@media (max-width:720px) {
+  .island-room .isle-log { width:min(25rem,94vw); }
+  .island-room .isle-log article { display:block; }
+  .island-room .isle-log section { padding:1.45rem 1.2rem 1.11rem; }
+  .island-room .isle-log section+section { box-shadow:inset 0 1px var(--edge); background:none; }
+  .island-room .isle-log section button { font-size:.86rem; gap:.48rem; }
+  .island-room .isle-log .log-folk .ink-stamp { width:1.8rem; height:1.8rem; }
+  .island-room .isle-log small { font-size:.72rem; }
+}
+@media (max-width:530px) {
+  .island-room .sea-chart { width:min(22.5rem,100%); justify-content:space-around; gap:.1rem; }
+  .island-room .sea-chart button { flex:1; flex-direction:column; font-size:.77rem; gap:.14rem; padding:.3rem .1rem; }
+  .island-room .isle-voice { font-size:.87rem; gap:.66rem; padding:.84rem 2.1rem .87rem .96rem; }
+  .island-room .isle-voice .ink-stamp { width:2.35rem; }
+  .island-room .log-opener { padding:0 .43rem; }
+  .island-room .log-opener span { display:none; }
+  .island-room[data-site] .room-top { gap:.52rem; inset-inline:.81rem; }
+  .island-room[data-site] .room-top h2:not(:lang(zh)) { font-size:1.25rem; }
+}
+@media (max-width:370px) {
+  .island-room[data-site] .compass { width:2.35rem; height:2.35rem; }
+  .island-room[data-site] .chart-label { gap:.33rem; }
+  .island-room[data-site] .room-top h2:not(:lang(zh)) { font-size:1.09rem; }
+  .island-room .isle-actions button { padding:0 .35rem; }
+  .island-room .log-stars { gap:.23rem; }
+  .island-room .isle-log section { padding-inline:.74rem; }
+}
+@media (max-height:540px) and (min-width:535px) {
+  .island-room[data-site] .room-top { top:.6rem; inset-inline:.68rem; }
+  .island-room[data-site] .room-bottom { flex-direction:row; inset:auto .68rem .64rem; align-items:flex-end; }
+  .island-room[data-site] .room-tools { margin-right:0; }
+  .island-room[data-site] .voyage-note { position:absolute; bottom:3.6rem; right:0; }
+  .island-room .sea-chart { order:-1; }
+  .island-room .sea-chart button { padding:0 .35rem; }
+  .island-room .sea-chart button span { display:none; }
+  .island-room .isle-voice { bottom:4.42rem; left:1rem; transform:none; width:min(16rem,35%); font-size:.8rem; padding:.7rem 2rem .65rem .8rem; }
+  .island-room .isle-voice .ink-stamp { display:none; }
+}
+
+@media (max-height:540px) and (min-width:535px) and (max-width:650px) {
+  .island-room .sea-chart button { padding:0 .24rem; }
+  .island-room .isle-log article { display:grid; }
+  .island-room .isle-log { width:96vw; }
+}
+@media (max-width:530px) and (max-height:720px) {
+  .island-room .isle-voice { font-size:.8rem; padding:.54rem 2.45rem .58rem .8rem; gap:.52rem; line-height:1.38; }
+  .island-room .isle-voice .ink-stamp { width:1.98rem; }
+  .island-room .isle-voice b { font-size:1.11rem; }
+  .island-room .isle-voice div button { padding-top:.25rem; }
+}
+.island-room[data-site] .room-view::after {
+  background:radial-gradient(ellipse 22rem 9rem at left top,rgb(var(--wash-edge)/.97) 12%,rgb(var(--wash-edge)/.62) 54%,transparent);
+}
+.island-room[data-site=vault] { --wash-edge:15 17 36; }
+
+.island-room .island-sound[aria-pressed=false] .ringing,
+.island-room .island-sound[aria-pressed=true] .quiet { display:none; }
+@media (max-width:390px) {
+  .island-room[data-site] .sky-option span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .island-room[data-site] .sky-option { width:2.36rem; justify-content:center; }
+  .island-room[data-site] .room-top :is(.sky-option,.room-options .icon-button) { min-width:2.28rem; width:2.28rem; }
+}

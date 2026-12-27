@@ -4,14 +4,23 @@ The ordinary build uses the finished images, clips, diagrams, PDFs and font file
 
 ## Island and typography
 
-For an updated island, open the dev server with `npm run dev`. Use Chrome with WebGL 2 in a second terminal.
+For an updated island, open the dev server with `npm run dev`. Use Chrome with hardware-accelerated WebGL 2 in a second terminal.
 
 ```sh
 node scripts/art/island.mjs
 node scripts/art/turntable.mjs
+node --experimental-strip-types scripts/art/profile.mjs --card-only
 ```
 
 Set `TEST_SITE` to a running home URL if the server is on another port. The two transparent prints and the alternate views use the scene's own camera. The 24 sheets cover 72 orientations for each of two lighting conditions. Regenerate both sets after changing the island's camera or composition.
+
+The last command refreshes the social preview independently of the two CVs. Changes limited to the expanded sea can be tested without regenerating the home prints.
+
+### Editing the islands
+
+The drawings are TypeScript in `src/components/home/isles/`. `Studio` collects voxel marks under small joints. Create any pivots, attach animation callbacks, then call `finish()` once. Static matrices stay at the start of each instance buffer. Only the moving range gets uploaded again. The same joint matrices provide the input targets. Place landmarks in `chart.ts` so the camera and the painted shoals agree.
+
+The island modules are `port.ts`, `reef.ts`, `keep.ts`, `vault.ts` and `moon.ts`. The moth, rays and whale have their own rigs. Tiny navigation stamps and portraits come from `glyphs.ts`. Text in `legends.ts` pairs Chinese with English. When moving a resident, check both the wide view and the portrait camera at the smallest phone width.
 
 DM Sans, Newsreader and Noto Serif SC are hosted locally. Their SIL Open Font Licenses accompany the files. The original Linux Biolinum resources remain available for compatibility. The optional Chinese subsetting tool uses Python, `fonttools[woff]` and a local copy of the [Noto Serif SC variable font](https://github.com/google/fonts/tree/main/ofl/notoserifsc). It reads heading text from a completed build and essay text from the repository. Supply the path to the variable TTF.
 

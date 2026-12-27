@@ -145,7 +145,7 @@ function cv(lang) {
 const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'});
 try {
   const page = await browser.newPage({viewport:{width:1200,height:630}});
-  for (const lang of ['en','zh']) {
+  for (const lang of process.argv.includes('--card-only') ? [] : ['en','zh']) {
     await page.setContent(cv(lang));
     await page.evaluate(() => document.fonts.ready);
     const height = await page.evaluate(() => document.body.getBoundingClientRect().height * 25.4 / 96);

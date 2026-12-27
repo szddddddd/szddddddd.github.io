@@ -9,8 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "verify": "node scripts/verify-site.mjs",
-    "test:scene": "node scripts/verify-island.mjs && node scripts/verify-life-tree.mjs && node scripts/verify-harbor.mjs && node scripts/verify-fishery.mjs",
-    "test:browser": "node scripts/qa/interactions.mjs && node scripts/qa/studies.mjs && node scripts/qa/island.mjs",
+    "test:scene": "node scripts/verify-island.mjs && node scripts/verify-life-tree.mjs && node scripts/verify-harbor.mjs && node scripts/verify-fishery.mjs && node scripts/verify-voyage.mjs",
+    "test:browser": "node scripts/qa/interactions.mjs && node scripts/qa/studies.mjs && node scripts/qa/island.mjs && node scripts/qa/voyage.mjs",
     "test:layout": "node scripts/qa/layout.mjs",
     "test": "npm run check && npm run build && npm run verify && npm run test:scene"
   },

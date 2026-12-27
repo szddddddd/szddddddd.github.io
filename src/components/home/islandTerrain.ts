@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { strata } from './isles/strata';
 
 export type GroundKind = 'grass' | 'sand' | 'rock';
 export type TerrainCell = { x:number; z:number; height:number; kind:GroundKind };
@@ -78,22 +79,27 @@ export function groveBlend(x:number,z:number) {
   const radius=Math.hypot(dx,dz)+.065*Math.sin(x*1.4+z*.7)+.035*Math.cos(z*2.1);
   return 1-THREE.MathUtils.smoothstep(radius,.48,1);
 }
-function contour(x:number,z:number,scale:number) {
-  const ellipse=((x+4)/(22*scale))**2+((z+3)/(19*scale))**2;
-  const bay=((x-16)/13)**2+((z-11)/13)**2;
-  const main=ellipse<1+.045*Math.sin(x*.7+z*.4)+.035*Math.cos(z*.9) && bay>1;
+// The original contour is monotone in scale. Sort the scale at which each
+// cell joins once instead of evaluating every trigonometric term in 24 scans.
+const thresholds=new Float64Array(81*66);
+const cellIndex=(x:number,z:number)=>(x+40)*66+z+35;
+for(let x=-40;x<=40;x++)for(let z=-35;z<=30;z++) {
   const cape=((x-12)/5.6)**2+((z+12)/5.8)**2 < 1+.06*Math.sin(z*1.2);
   const south=((x+4)/7.4)**2+((z-10)/6.7)**2 < 1+.05*Math.sin(x+z);
-  return main||cape||south;
+  const bay=((x-16)/13)**2+((z-11)/13)**2;
+  const r=((x+4)/22)**2+((z+3)/19)**2;
+  thresholds[cellIndex(x,z)]=cape||south?0:bay<=1?Infinity:
+    r/(1+.045*Math.sin(x*.7+z*.4)+.035*Math.cos(z*.9));
 }
-let lo=.75,hi=1.5;
-const count=(s:number)=>{let n=0;for(let x=-40;x<=40;x++)for(let z=-35;z<=30;z++)if(contour(x,z,s))n++;return n;};
-for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(count(mid)<originalLandArea*2)lo=mid;else hi=mid;}
+// The original layout used a minimum scale of 0.75. The fixed piers
+// and the level pads at its edges rely on that lower bound.
+const extent=Math.max(.75**2,thresholds.slice().sort()[originalLandArea*2-1]);
+const contour=(x:number,z:number)=>thresholds[cellIndex(x,z)]<=extent;
 export const terrainCells:TerrainCell[]=[];
 const grid=new Map<string,TerrainCell>();
 for(let x=-40;x<=40;x++)for(let z=-35;z<=30;z++) {
-  if(!contour(x,z,hi))continue;
-  const coastal= !contour(x-2,z,hi)||!contour(x+2,z,hi)||!contour(x,z-2,hi)||!contour(x,z+2,hi);
+  if(!contour(x,z))continue;
+  const coastal= !contour(x-2,z)||!contour(x+2,z)||!contour(x,z-2)||!contour(x,z+2);
   let height=z< -9 ? 4.8+Math.sin(x*.36+z*.13)*.65+Math.cos(z*.65-x*.2)*.35 : z<3?2:Math.max(.03,2-(z-3)*.55);
   let kind:GroundKind=z< -10?'rock':'grass';
   if(coastal&&z> -9){height=Math.min(height,-.12+noise(x,z)*.25);kind='sand';}
@@ -137,9 +143,16 @@ export const islandBounds=new THREE.Box3().setFromPoints([...terrainCells.map(c=
 // A true opening cut through the coastal cliff, beneath its intact upper surface.
 export const caveLayout={minX:14,maxX:16,minZ:-10,maxZ:-8,floor:.28,ceiling:2.25};
 export function buildIslandTerrain(scene:THREE.Scene) {
-  const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshStandardMaterial({roughness:.95});
   const blocks:{x:number;y:number;z:number;w:number;h:number;d:number;c:string}[]=[];
   const put=(x:number,y:number,z:number,w:number,h:number,d:number,c:string)=>blocks.push({x,y,z,w,h,d,c});
+  const paving=new Map<number,{stairs:boolean;distance:number}>();
+  for(const point of roadSamples) {
+    for(let x=Math.ceil(point.x-.72);x<=point.x+.72;x++)for(let z=Math.ceil(point.z-.72);z<=point.z+.72;z++) {
+      const distance=(point.x-x)**2+(point.z-z)**2, k=cellIndex(x,z);
+      if(distance<.72**2 && distance<(paving.get(k)?.distance??Infinity))
+        paving.set(k,{stairs:point.stairs,distance});
+    }
+  }
   for(const c of terrainCells) {
     const {x,z,height:h,kind}=c;
     const grove=groveBlend(x,z);
@@ -155,10 +168,7 @@ export function buildIslandTerrain(scene:THREE.Scene) {
     } else {
       for(let i=0;i<layers;i++)put(x,-2.5+(i+.5)*layerHeight,z,1,layerHeight,1,
         grove>.15&&i>=layers-2?['#748064','#82906c','#909b73'][(i+Math.floor(noise(x,z)*3))%3]:h>3?['#7e877e','#92988a','#a3a58f'][i%3]:'#a89b79');
-      const road=roadSamples.reduce<typeof roadSamples[number]|undefined>((best,p)=>{
-        const distance=Math.hypot(x-p.x,z-p.z);
-        return distance<.72&&(!best||distance<Math.hypot(x-best.x,z-best.z))?p:best;
-      },undefined);
+      const road=paving.get(cellIndex(x,z));
       // One top face per land cell: paving replaces grass instead of overlapping it.
       put(x,h-.07,z,1,.14,1,road?(road.stairs?'#b0b4a5':'#c7c4ab'):grove>.15?['#7c9660','#8ba76c','#92ab73'][Math.floor(noise(x,z)*3)]:kind==='grass'?['#899f6b','#96aa76','#91a36e'][Math.floor(noise(x,z)*3)]:kind==='sand'?'#d8c69b':'#9a9d87');
     }
@@ -172,11 +182,10 @@ export function buildIslandTerrain(scene:THREE.Scene) {
     const x=c.x+dx,z=c.z+dz,key=`${x},${z}`;
     if(!grid.has(key)&&!shelf.has(key)){shelf.add(key);put(x,-1.35,z,1,.5,1,'#b9b295');if(z< -6&&noise(x,z)>.97)put(x,-.72,z,.65,1.1,.7,'#8b978c');}
   }
-  const mesh=new THREE.InstancedMesh(geometry,material,blocks.length);mesh.name='unified-island-terrain';
-  const m=new THREE.Object3D();blocks.forEach((b,i)=>{m.position.set(b.x,b.y,b.z);m.scale.set(b.w,b.h,b.d);m.updateMatrix();mesh.setMatrixAt(i,m.matrix);mesh.setColorAt(i,new THREE.Color(b.c));});
-  mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+  const mesh=strata(blocks);mesh.name='unified-island-terrain';
+  scene.add(mesh);
   scene.userData.terrain={originalArea:originalLandArea,area:terrainCells.length,ratio:terrainCells.length/originalLandArea};
-  return {dispose(){mesh.removeFromParent();mesh.dispose();geometry.dispose();material.dispose();}};
+  return {dispose(){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();}};
 }
 export function sampleRoute(nodes:THREE.Vector3[],progress:number,out:THREE.Vector3) {
   const lengths=nodes.slice(1).map((p,i)=>p.distanceTo(nodes[i]));

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Lantern Isles · 2026-12-27
+
+- Grew the original harbour into a navigable archipelago with a coral cove, a fortified island, a cutaway dungeon, a snowy observatory and an offshore migration.
+- Added six villagers, ten bilingual conversations, three guardian encounters, a returning starwhale, a logbook and optional synthesized sounds.
+- Reduced work on the homepage by building exposed terrain faces, batching animated parts, moving glints to the GPU and deferring offshore art until the chart opens. Refreshed the illustrated fallback views.
+- Added route, rendering, persistence and interaction checks for the new islands.
+
 ### Academic homepage and portfolio · 2026-12-27
 
 - Rebuilt the portfolio as bilingual static pages, with direct contact links, two single-page CVs and an illustrated homepage. Retained the original English root, Chinese root, coursework views and note URLs.

@@ -137,7 +137,7 @@ export function createPastureAndCombat(scene: THREE.Scene, ship: THREE.Group) {
       });
       torches.forEach(({flame,light},i)=>{
         const flicker=1+Math.sin(time*9+i)*.15;
-        flame.scale.y=.5*flicker;light.intensity=(3+night*12)*flicker;
+        flame.scale.y=(.17+.33*night)*flicker;light.intensity=(.18+night*(i===0?3.1:8.2))*flicker;
       });
       sharkAt(time,shark.position);shark.rotation.y=Math.atan2(2*Math.cos(time*.18),-3*Math.sin(time*.18));tail.rotation.y=Math.sin(time*5)*.35;
       const daytime=Math.cos(time*Math.PI*2/90)>0;

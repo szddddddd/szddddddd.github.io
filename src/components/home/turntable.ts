@@ -1,5 +1,11 @@
 // A cheap, immediately draggable version of the island. Each sheet holds
 // six consecutive 5° views. No sheet is requested until the visitor rotates it.
+export function softwareDrawing(gl:WebGL2RenderingContext) {
+  const debug=gl.getExtension('WEBGL_debug_renderer_info');
+  return !!debug && /swiftshader|llvmpipe|software rasterizer|microsoft basic render|softpipe/i.test(
+    gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+}
+
 const count = 72;
 const step = 2 * Math.PI / count;
 const wrap = (n: number) => ((n % count) + count) % count;
@@ -90,8 +96,10 @@ export function installTurntable(host: HTMLElement, mode: 'preview' | 'fallback'
   }, options);
   const release = (event: PointerEvent) => {
     if (drag?.id !== event.pointerId) return;
+    const tap=event.type==='pointerup'&&Math.abs(drag.x-event.clientX)<5;
     drag = undefined;
     refresh();
+    if(tap&&host.hasAttribute('data-postcard'))host.querySelector<HTMLButtonElement>('[data-explore]')?.click();
     onRelease?.();
   };
   control.addEventListener('pointerup', release, options);
@@ -99,6 +107,11 @@ export function installTurntable(host: HTMLElement, mode: 'preview' | 'fallback'
   control.addEventListener('pointercancel', release, options);
   control.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if(event.key==='Enter'&&host.hasAttribute('data-postcard')) {
+      host.querySelector<HTMLButtonElement>('[data-explore]')?.click();
+      event.preventDefault();
+      return;
+    }
     const keys: Record<string, number> = {
       ArrowLeft: current - 1, ArrowDown: current - 1, ArrowRight: current + 1, ArrowUp: current + 1,
       PageUp: current + 6, PageDown: current - 6, Home: 0, End: count - 1,

@@ -1,6 +1,9 @@
 import * as THREE from "three";
+import { sites, type View } from './isles/chart';
 
-export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, samples = 4) {
+const position = ({x,z}: View) => `vec2(${x}.0,${z}.0)`;
+
+export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, samples = 4, shadows = true) {
   const target = new THREE.WebGLRenderTarget(1, 1, {
     type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType,
     samples,
@@ -17,6 +20,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
     lightDirection: { value: new THREE.Vector3() },
     lightColor: { value: light.color },
     miniature: { value: false },
+    cellar: { value: false },
     daylight: { value: 1 },
     tide: { value: 0 },
     strength: { value: 0 },
@@ -25,6 +29,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
+    defines:shadows?{CAST_LIGHT:1}:{},
     depthTest: false,
     depthWrite: false,
     vertexShader: `
@@ -37,11 +42,13 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
     fragmentShader: `
       precision highp sampler2DShadow;
       uniform sampler2D beauty, surfaceDepth;
-      uniform sampler2DShadow lightDepth;
+      #ifdef CAST_LIGHT
+        uniform sampler2DShadow lightDepth;
+      #endif
       uniform mat4 inverseProjection, cameraWorld, lightMatrix;
       uniform vec3 lightPosition, lightDirection, lightColor;
       uniform float strength, coneCos, innerCos;
-      uniform bool miniature;
+      uniform bool miniature, cellar;
       uniform float daylight, tide;
       varying vec2 screenUv;
       float hash(vec2 p) {
@@ -55,9 +62,25 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
       }
       void main() {
         vec4 base = texture2D(beauty, screenUv);
+        if (cellar) {
+          gl_FragColor=base;
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          vec2 c=(screenUv-.5)*vec2(1.36,1.);
+          if(texture2D(surfaceDepth,screenUv).r>=.99999){
+            // Drifting cinders in the space behind the cutaway.
+            vec2 tile=floor(c*vec2(220.,180.));
+            vec3 fog=mix(vec3(.051,.066,.134),vec3(.305,.122,.185),exp(-7.*dot(c+vec2(0.,.27),c+vec2(0.,.27))));
+            fog+=(hash(floor(tile/3.))-.5)*.016;
+            vec2 spark=tile-vec2(floor(tide*1.8),floor(tide*6.));
+            fog+=vec3(.91,.47,.1)*smoothstep(.997,.9999,hash(spark))*(.48+.36*sin(tide+hash(spark)*34992.));
+            gl_FragColor=vec4(fog,1.);
+          }
+          return;
+        }
         vec3 origin = worldAt(0.0);
         vec3 surface = worldAt(texture2D(surfaceDepth, screenUv).r);
-        vec3 ray = normalize(worldAt(1.0) - origin);
+        vec3 ray = -cameraWorld[2].xyz; // Orthographic camera
         // Bound integration to a sphere enclosing the light cone, and stop at visible surfaces.
         vec3 offset = origin - (lightPosition + lightDirection * 20.0);
         float b = dot(offset, ray);
@@ -66,20 +89,39 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
         if (discriminant > 0.0 && strength > 0.001) {
           float start = max(0.0, -b - sqrt(discriminant));
           float end = min(length(surface - origin), -b + sqrt(discriminant));
-          float stepSize = max(0.0, end - start) / 80.0;
-          for (int i = 0; i < 80; i++) {
+          // Intersect the ray with the cone before sampling the shadow map.
+          // A nearly parallel ray keeps the conservative sphere interval.
+          vec3 delta0=origin-lightPosition;
+          float u=dot(delta0, lightDirection), v=dot(ray, lightDirection);
+          float k=coneCos*coneCos;
+          float a=k-v*v;
+          if(a>.0005){
+            float q=k*dot(delta0,ray)-u*v;
+            float h=q*q-a*(k*dot(delta0,delta0)-u*u);
+            float root=sqrt(max(0.,h));
+            start=max(start,(-q-root)/a);
+            end=min(end,(-q+root)/a);
+          }
+          if(max(u+v*start,u+v*end)<=0.)end=start;
+          int samples=int(clamp(ceil((end-start)*2.25),10.,32.));
+          float stepSize=(end-start)/float(samples);
+          for (int i = 0; i < 32; i++) {
+            if(stepSize<=0.||i>=samples)break;
             vec3 p = origin + ray * (start + (float(i) + 0.5) * stepSize);
             vec3 delta = p - lightPosition;
             float distanceToLight = length(delta);
             float cone = smoothstep(coneCos, innerCos, dot(delta / max(distanceToLight, 0.001), lightDirection));
             if (cone > 0.0 && distanceToLight > 0.15 && distanceToLight < 40.0) {
-              vec4 shadow = lightMatrix * vec4(p, 1.0);
-              vec3 coord = shadow.xyz / shadow.w;
-              if (all(greaterThanEqual(coord, vec3(0.0))) && all(lessThanEqual(coord, vec3(1.0)))) {
+              #ifdef CAST_LIGHT
+                vec4 shadow = lightMatrix * vec4(p, 1.0);
+                vec3 coord = shadow.xyz / shadow.w;
+                if (any(lessThan(coord,vec3(0.)))||any(greaterThan(coord,vec3(1.)))) continue;
                 float visibility = texture(lightDepth, vec3(coord.xy, coord.z - 0.00003));
-                float fade = exp(-distanceToLight * 0.065) * (1.0 - smoothstep(28.0, 40.0, distanceToLight));
-                scatter += visibility * cone * fade * stepSize;
-              }
+              #else
+                float visibility = .75;
+              #endif
+              float fade = exp(-distanceToLight * 0.065) * (1.0 - smoothstep(28.0, 40.0, distanceToLight));
+              scatter += visibility * cone * fade * stepSize;
             }
           }
         }
@@ -92,12 +134,27 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
         if (!miniature && surface.y < -1.8) {
           // A broken shelf of shallow water and little horizontal wavelets.
           // Their positions stay fixed in the bay when the camera turns.
-          vec2 shoal = floor(sea * 1.35) / 1.35 + vec2(2., 1.5);
-          float coast = length(shoal * vec2(1.,1.1))
-            + 1.6 * sin(shoal.x * .44 + shoal.y * .27) + .85 * sin(shoal.y * .78);
-          float depth = smoothstep(13., 36., coast);
-          vec3 shallow = mix(vec3(.08,.34,.39),vec3(.62,.91,.81),daylight);
-          vec3 deep = mix(vec3(.06,.18,.29),vec3(.1,.5,.65),daylight);
+          vec2 shoal = floor(sea*1.52)/1.52;
+          float grain = hash(floor(shoal*1.52));
+          float current = .76*sin(shoal.x*.44+shoal.y*.27)+.51*sin(shoal.y*.78)+.52*(grain-.5);
+          vec2 bank=shoal+vec2(1.7,1.5);
+          float home=length(bank*vec2(.94,1.07))-16.+current;
+          vec2 bay=(shoal-${position(sites.reef)})*vec2(.87,1.);
+          float reef=length(bay)-8.6+current;
+          float keep=length((shoal-${position(sites.keep)})*vec2(1.04,1.09))-9.5+current;
+          float peak=length((shoal-${position(sites.moon)})*vec2(.82,1.08))-8.3+current;
+          float coast=min(min(home,reef),min(keep,peak));
+          float depth=smoothstep(-1.9,11.5,coast);
+          vec3 shallow=mix(vec3(.053,.368,.411),vec3(.57,.906,.815),daylight);
+          vec3 deep=mix(vec3(.052,.142,.265),vec3(.02,.381,.594),daylight);
+          vec3 water=mix(shallow,deep,depth);
+          water=mix(water,mix(vec3(.023,.475,.527),vec3(.184,1.,.815),daylight),.76*(1.-smoothstep(-3.,8.6,reef)));
+          water=mix(water,mix(vec3(.229,.13,.303),vec3(.196,.371,.569),daylight),.9*(1.-smoothstep(-1.,8.,keep)));
+          water=mix(water,mix(vec3(.026,.254,.571),vec3(.333,.769,.986),daylight),.82*(1.-smoothstep(.1,8.,peak)));
+          float border=1.-smoothstep(.15,1.35,abs(coast-1.23-.26*sin(tide*1.19+current)));
+          float fringe=1.-smoothstep(.19,.63,abs(coast-3.7-current));
+          float foam=(.9*border+.38*fringe)*smoothstep(.19,.88,grain);
+          water+=vec3(.23,.22,.18)*foam;
           vec2 field = vec2(sea.x * .42, sea.y * 1.45);
           field.x += floor(field.y) * .31;
           float key = hash(floor(field));
@@ -106,7 +163,8 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
             * (1.-smoothstep(.12,.32,stroke.x)) * (.5+.45*sin(tide*1.7+key*174.));
           vec3 rgb = gl_FragColor.rgb;
           rgb += (key-.5) * mix(.018,.032,daylight);
-          rgb = mix(rgb,mix(shallow,deep,depth),mix(.34,.46,daylight));
+          rgb = mix(rgb,water,mix(.49,.53,daylight));
+          rgb += (1.-depth)*.042*(grain-.6);
           rgb += fleck * mix(.14,.33,daylight);
           gl_FragColor = vec4(rgb,1.);
         }
@@ -164,6 +222,13 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
       renderer.setRenderTarget(null);
       await Promise.all([island, renderer.compileAsync(composite, screenCamera)]);
     },
+    async warm(renderer: THREE.WebGLRenderer, object: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
+      const previous = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      const ready = renderer.compileAsync(object, camera, scene);
+      renderer.setRenderTarget(previous);
+      await ready;
+    },
     render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, miniature = false, time = 0) {
       renderer.getDrawingBufferSize(size);
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
@@ -177,6 +242,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
       uniforms.lightDirection.value.subVectors(destination, uniforms.lightPosition.value).normalize();
       uniforms.strength.value = light.intensity / 650;
       uniforms.miniature.value = miniature;
+      uniforms.cellar.value = scene.userData.cellar === true;
       uniforms.daylight.value = scene.userData.daylight ?? 1;
       uniforms.tide.value = time;
       renderer.setRenderTarget(null);

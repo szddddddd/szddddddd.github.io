@@ -1,8 +1,12 @@
 import * as THREE from 'three';
-import { islandBounds } from './islandTerrain';
-import { buildHabitat } from './coastalScene';
+import { sites, portraitChart, type View } from './isles/chart';
+import type { Voyage } from './isles/voyage';
+import { assembleHabitat, type buildHabitat } from './coastalScene';
+import { FrameBudget } from './isles/budget';
+import { batchTroupe } from './isles/troupe';
+import { makePort } from './isles/port';
 import { createLighthouseVolume } from './lighthouseVolume';
-import { finishTurntable, installTurntable } from './turntable';
+import { finishTurntable, installTurntable, softwareDrawing } from './turntable';
 import type { FisheryAction, FisheryPhase } from './islandFishery';
 
 type Sky = 'cycle' | 'day' | 'night';
@@ -31,13 +35,22 @@ const skyNames: Record<Sky, [string, string]> = {
 const startAngle = .64;
 const sunPeriod = Math.PI * 2 / 45;
 const printTarget = new THREE.Vector3(.2, 3.7, -2.65);
-const wideTarget = islandBounds.getCenter(new THREE.Vector3());
 
 export class VoxelHabitat extends HTMLElement {
   private renderer?: THREE.WebGLRenderer;
+  private budget!: FrameBudget;
+  private shadowTime=-5;
+  private still = false;
+  private demand = 0;
   private scene?: THREE.Scene;
   private camera = new THREE.OrthographicCamera(-12, 12, 9, -9, .5, 180);
   private habitat?: ReturnType<typeof buildHabitat>;
+  private troupe?: ReturnType<typeof batchTroupe>;
+  private port?: ReturnType<typeof makePort>;
+  private voyage?: Voyage;
+  private charting = false;
+  private framing?: View;
+  private printAngle = startAngle;
   private volume?: ReturnType<typeof createLighthouseVolume>;
   private resize?: ResizeObserver;
   private intersection?: IntersectionObserver;
@@ -51,9 +64,12 @@ export class VoxelHabitat extends HTMLElement {
   private zoom = 1;
   private targetZoom = 1;
   private viewHeight = 1;
+  private viewWidth = 1;
+  private lift = 0;
   private zoomAnchor?: { x: number; y: number };
   private returning?: {
     start: number; duration: number; yaw: number; height: number; zoom: number; focus: THREE.Vector3;
+    destination: View; target: THREE.Vector3; lift: number;
   };
   private redraw = false;
   private sunAngle?: number;
@@ -69,6 +85,7 @@ export class VoxelHabitat extends HTMLElement {
   private raycaster = new THREE.Raycaster();
   private hoverAction?: FisheryAction;
   private canvas!: HTMLCanvasElement;
+  private artLabel='';
   private room!: HTMLDialogElement;
   private graphics!: HTMLElement;
   private needle!: SVGGElement;
@@ -79,11 +96,12 @@ export class VoxelHabitat extends HTMLElement {
 
   private get locale() { return this.dataset.lang === 'zh' ? 1 : 0; }
   private get expanded() { return this.room.open; }
-  private get paused() { return document.documentElement.dataset.motion === 'reduced'; }
+  private get paused() { return this.still || document.documentElement.dataset.motion === 'reduced'; }
   private get dark() { return document.documentElement.dataset.theme === 'dark'; }
 
   async connectedCallback() {
     this.canvas = this.querySelector('canvas')!;
+    this.artLabel=this.canvas.getAttribute('aria-label')||'';
     this.graphics = this.querySelector<HTMLElement>('.island-graphics')!;
     this.room = this.querySelector('dialog')!;
     this.needle = this.room.querySelector('.needle')!;
@@ -100,7 +118,10 @@ export class VoxelHabitat extends HTMLElement {
       await new Promise(requestAnimationFrame);
       if (options.signal.aborted) return;
       const renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, context: gl, alpha: true });
-      renderer.shadowMap.enabled = true;
+      this.budget=new FrameBudget(softwareDrawing(gl));
+      this.still = this.budget.software;
+      if (this.still) try { this.still = localStorage.getItem('motion')!=='on'; } catch {}
+      renderer.shadowMap.enabled = !this.budget.software;
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -112,18 +133,41 @@ export class VoxelHabitat extends HTMLElement {
       const sun = new THREE.DirectionalLight('#ffe0ab', 3.8);
       sun.position.set(-7, 14, 8);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.mapSize.set(this.budget.shadowSize,this.budget.shadowSize);
       Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 140 });
       sun.shadow.normalBias = .01;
       sun.shadow.bias = -.00015;
       scene.add(sun);
       await new Promise(requestAnimationFrame);
       if (options.signal.aborted) return;
-      this.habitat = buildHabitat(scene);
+      const work=assembleHabitat(scene);
+      let start=performance.now();
+      let step=work.next();
+      while(!step.done) {
+        if (performance.now()-start>7) {
+          await new Promise(requestAnimationFrame);
+          if (options.signal.aborted) return;
+          start=performance.now();
+        }
+        step=work.next();
+      }
+      this.habitat = step.value;
+      await new Promise(requestAnimationFrame);
+      if (options.signal.aborted) return;
+      this.troupe = batchTroupe(scene);
+      this.port = makePort();
+      scene.add(this.port.model.root);
+      this.budget.prepare(scene);
+      await new Promise(requestAnimationFrame);
+      if (options.signal.aborted) return;
+      if(this.budget.compact) {
+        const light=scene.getObjectByName('lighthouse-spotlight') as THREE.SpotLight;
+        light.shadow.mapSize.set(512,512);
+      }
       const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
       const samples = gl.getInternalformatParameter(gl.RENDERBUFFER, hdr ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES);
       this.volume = createLighthouseVolume(scene.getObjectByName('lighthouse-spotlight') as THREE.SpotLight,
-        hdr, Math.min(samples?.[0] ?? 0, 4));
+        hdr, this.budget.samples(samples), renderer.shadowMap.enabled);
       for (const name of ['white-dashed-trade-route', 'white-dashed-pirate-route', 'pirate-ship',
         'ocean-shark', 'pirate-cannonball', 'shark-hit-splash', 'merchant-trading-ship', 'trade-cargo-transfer', 'trade-hoist-rope']) {
         const item = scene.getObjectByName(name);
@@ -141,6 +185,8 @@ export class VoxelHabitat extends HTMLElement {
     } catch (error) {
       console.warn('Showing the turntable island illustration.', error);
       this.disconnectedCallback();
+      delete this.dataset.launch;
+      delete this.dataset.postcard;
       installTurntable(this);
       return;
     }
@@ -180,9 +226,19 @@ export class VoxelHabitat extends HTMLElement {
     this.room.addEventListener('click', e => {
       if (e.target === this.room) this.fold();
     }, options);
+    // A sequence of native dialog cancellations is not always cancelable.
+    // Consume Escape for speech before the browser dispatches a close request.
+    document.addEventListener('keydown',event=>{
+      if (event.key!=='Escape' || !this.expanded || this.room.querySelector('dialog[open]'))return;
+      if (this.voyage?.dismiss()) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.canvas.focus({preventScroll:true});
+      }
+    },{...options,capture:true});
     this.room.addEventListener('cancel', event => {
       event.preventDefault();
-      this.fold();
+      if (!this.voyage?.dismiss()) this.fold();
     }, options);
     this.room.addEventListener('close', this.restoreCanvas, options);
     this.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(button => button.addEventListener('click', () => {
@@ -192,6 +248,7 @@ export class VoxelHabitat extends HTMLElement {
     this.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach(button =>
       button.addEventListener('click', () => {
         const play = this.paused;
+        this.still = false;
         document.documentElement.dataset.motion = play ? 'enabled' : 'reduced';
         try { localStorage.setItem('motion', play ? 'on' : 'off'); } catch {}
       }, options));
@@ -209,7 +266,7 @@ export class VoxelHabitat extends HTMLElement {
       this.spin = 0;
       this.scaleView(Math.exp(-pixels * .0015), {
         x: event.clientX - rect.left - rect.width / 2,
-        y: event.clientY - rect.top - rect.height / 2,
+        y: event.clientY - rect.top - rect.height / 2 + this.lift,
       });
     }, { ...options, passive: false });
     this.canvas.addEventListener('contextmenu', e => { if (this.expanded) e.preventDefault(); }, options);
@@ -222,26 +279,76 @@ export class VoxelHabitat extends HTMLElement {
     this.canvas.addEventListener('keydown', this.onKeydown, options);
     this.dataset.ready = '';
     this.canvas.tabIndex = 0;
+    if (this.hasAttribute('data-launch')) {
+      delete this.dataset.launch;
+      delete this.dataset.postcard;
+      this.querySelector('[data-explore]')?.removeAttribute('aria-busy');
+      this.expand();
+      return;
+    }
     if (restoreFocus) this.canvas.focus({ preventScroll: true });
     this.sync();
   }
 
-  private expand() {
+  private async expand() {
     if (this.expanded) return;
+    if (this.hasAttribute('data-postcard')) {
+      const view=await finishTurntable(this,this.events!.signal);
+      if(this.events?.signal.aborted || this.expanded || !this.hasAttribute('data-ready'))return;
+      if(view)this.angle=startAngle+view.rotation;
+      delete this.dataset.postcard;
+      this.canvas.tabIndex=0;
+    }
     // Keep the print in place, behind the translucent opening and closing sea.
     this.graphics.setAttribute('data-away', '');
     this.room.querySelector('.room-view')!.append(this.canvas);
+    this.printAngle = this.angle;
     this.room.showModal();
+    void this.chart();
     this.dayOffset ??= (this.sunAngle ?? 0) - this.time * sunPeriod;
     this.resetView(false);
     this.sync();
   }
 
+  // No outer-island assets, actors or event listeners on the academic page.
+  private async chart() {
+    if (this.voyage || this.charting || !this.scene || !this.port) return;
+    const signal = this.events!.signal;
+    this.charting = true;
+    try {
+      const { createVoyage } = await import('./isles/voyage');
+      if (signal.aborted) return;
+      this.voyage = await createVoyage({
+        room: this.room, scene: this.scene, home: this.port, signal,
+        zh: !!this.locale, now: () => this.time, reduced: () => this.paused,
+        prepare: root => this.budget.prepare(root),
+        warm: (root, scene) => this.volume!.warm(this.renderer!, root, this.camera, scene),
+        frame: (view, cut) => this.frameView(view, cut),
+        refresh: () => { this.lastPose = ''; this.requestDraw(); },
+      });
+      if (!this.voyage || !this.expanded) return;
+      this.voyage.reset();
+      this.lastPose = '';
+      this.requestDraw();
+    } catch (error) {
+      // The working harbour remains usable if a lazy chunk fails to load.
+      console.warn('Outer islands unavailable', error);
+    } finally {
+      this.charting = false;
+    }
+  }
+
   private restoreCanvas = () => {
     if (this.expanded || this.canvas.parentElement === this.graphics) return;
     this.graphics.append(this.canvas);
+    this.canvas.setAttribute('aria-label',this.artLabel);
     this.graphics.removeAttribute('data-away');
     this.resetView(false);
+    if(this.budget.software && this.hasAttribute('data-ready')) {
+      this.dataset.postcard='';
+      this.canvas.removeAttribute('tabindex');
+      installTurntable(this,'preview',this.angle-startAngle);
+    }
     this.sync();
     this.querySelector<HTMLButtonElement>('[data-explore]')?.focus({ preventScroll: true });
   };
@@ -267,44 +374,84 @@ export class VoxelHabitat extends HTMLElement {
     exit.onfinish = exit.oncancel = this.closeRoom;
   };
 
+  private get overview() {
+    return this.canvas.clientWidth < .87 * this.canvas.clientHeight ? portraitChart : sites.chart;
+  }
+
   private resetView(resetAngle = true) {
-    this.spin = 0;
-    this.zoomAnchor = undefined;
-    this.activePointers.clear();
-    this.pinch = undefined;
-    this.drag = undefined;
-    this.hover(undefined);
-    this.targetZoom = this.expanded ? 1.07 : 1;
-    if (resetAngle && !this.paused) {
-      // Follow the shortest arc even after several complete revolutions.
-      const delta = this.angle - startAngle;
-      const yaw = Math.atan2(Math.sin(delta), Math.cos(delta));
-      this.returning = {
-        yaw, start: this.time, duration: .32 + .09 * Math.abs(yaw),
-        height: this.height, zoom: this.zoom, focus: this.focusPoint.clone(),
-      };
-      this.requestDraw();
+    const cut = !!this.voyage?.cellar;
+    const away = this.voyage && !this.voyage.onChart;
+    this.voyage?.reset();
+    if (resetAngle && this.expanded) {
+      this.frameView(sites.chart, cut);
       return;
     }
-    this.returning = undefined;
-    if (resetAngle) this.angle = startAngle;
-    this.height = this.expanded ? 50 : 44;
-    this.zoom = this.targetZoom;
-    this.focusPoint.copy(this.expanded ? wideTarget : printTarget);
+    this.cancelInput();
+    this.returning = this.framing = undefined;
+    if (this.expanded) {
+      const chart = this.overview;
+      this.framing = chart;
+      if (this.printAngle === startAngle) this.angle = chart.angle;
+      this.height = chart.height;
+      this.zoom = this.targetZoom = 1.07;
+      this.focusPoint.set(chart.x,chart.y,chart.z);
+    } else {
+      if (resetAngle) this.angle = startAngle;
+      else if (away || this.angle === portraitChart.angle) this.angle = this.printAngle;
+      this.height = 44;
+      this.zoom = this.targetZoom = 1;
+      this.focusPoint.copy(printTarget);
+    }
     this.fit();
   }
 
-  private returnToIsland() {
+  private cancelInput() {
+    this.spin = 0;
+    this.zoomAnchor = undefined;
+    this.activePointers.clear();
+    this.pinch = this.drag = undefined;
+    this.hover(undefined);
+  }
+
+  private zoomFor(view: View) {
+    if (view === sites.chart || view === portraitChart) return 1.07;
+    return Math.min(this.camera.top / view.v, this.camera.right / view.h);
+  }
+
+  private frameView(view: View, cut = false) {
+    if (view === sites.chart) view = this.overview;
+    this.cancelInput();
+    this.lastPose = '';
+    this.framing = view;
+    this.targetZoom = this.zoomFor(view);
+    const delta = this.angle - view.angle;
+    const yaw = Math.atan2(Math.sin(delta), Math.cos(delta));
+    const target = new THREE.Vector3(view.x, view.y, view.z);
+    const travel = this.focusPoint.distanceTo(target);
+    this.returning = {
+      yaw, start: this.time, duration: .38 + .08 * Math.abs(yaw) + Math.min(.48, travel / 100),
+      height: this.height, zoom: this.zoom, focus: this.focusPoint.clone(),
+      destination: view, target, lift: Math.min(.88, Math.max(0, travel - 15) / 48),
+    };
+    if (this.paused || cut) this.returnToIsland(true);
+    this.requestDraw();
+  }
+
+  private returnToIsland(cut = false) {
     const pose = this.returning!;
-    const t = this.paused ? 1 : THREE.MathUtils.smoothstep(this.time - pose.start, 0, pose.duration);
-    this.angle = startAngle + pose.yaw * (1 - t);
-    this.height = THREE.MathUtils.lerp(pose.height, this.expanded ? 50 : 44, t);
-    this.focusPoint.lerpVectors(pose.focus, this.expanded ? wideTarget : printTarget, t);
-    this.zoom = t === 1 ? this.targetZoom : pose.zoom * Math.pow(this.targetZoom / pose.zoom, t);
+    const t = cut || this.paused ? 1 : THREE.MathUtils.smoothstep(this.time - pose.start, 0, pose.duration);
+    this.angle = pose.destination.angle + pose.yaw * (1 - t);
+    this.height = THREE.MathUtils.lerp(pose.height, pose.destination.height, t);
+    this.focusPoint.lerpVectors(pose.focus, pose.target, t);
+    const zoom = pose.zoom * Math.pow(this.targetZoom / pose.zoom, t);
+    this.zoom = t === 1 ? this.targetZoom : Math.max(.76,zoom / (1 + Math.sin(Math.PI*t)*pose.lift));
     if (t === 1) this.returning = undefined;
   }
 
+  private get maxZoom() { return Math.min(this.camera.top/3.4, this.camera.right/3.4); }
+
   private interruptReturn() {
+    this.framing = undefined;
     if (!this.returning) return;
     this.returning = undefined;
     this.targetZoom = this.zoom;
@@ -313,7 +460,7 @@ export class VoxelHabitat extends HTMLElement {
   private scaleView(factor: number, anchor?: {x: number; y: number}) {
     this.interruptReturn();
     this.zoomAnchor = anchor;
-    this.targetZoom = THREE.MathUtils.clamp(this.targetZoom * factor, .76, 4.5);
+    this.targetZoom = THREE.MathUtils.clamp(this.targetZoom * factor, .76, this.maxZoom);
     if (this.paused) this.advanceZoom(this.targetZoom);
     this.requestDraw();
   }
@@ -332,35 +479,53 @@ export class VoxelHabitat extends HTMLElement {
   // Coalesce high-rate pointer input into a single render per display frame.
   private requestDraw() {
     this.redraw = true;
-    if (this.paused) this.draw();
+    if (!this.paused) return;
+    if (!this.budget.software) this.draw();
+    else if(!this.demand)this.demand=requestAnimationFrame(()=>{
+      this.demand=0;
+      if(this.expanded && this.redraw)this.draw();
+    });
   }
 
   private pan(from: THREE.Vector3, x: number, y: number) {
     const ratio = 2 * this.camera.top / this.viewHeight / this.zoom;
+    const limit = this.voyage?.cellar ? 14 : 60;
     const dx = x * ratio, dy = y * ratio * Math.hypot(60, this.height - from.y) / (this.height - from.y);
     this.focusPoint.set(
-      THREE.MathUtils.clamp(from.x - dx * Math.cos(this.angle) - dy * Math.sin(this.angle), -28, 28),
+      THREE.MathUtils.clamp(from.x - dx * Math.cos(this.angle) - dy * Math.sin(this.angle), -limit, limit),
       from.y,
-      THREE.MathUtils.clamp(from.z + dx * Math.sin(this.angle) - dy * Math.cos(this.angle), -28, 28),
+      THREE.MathUtils.clamp(from.z + dx * Math.sin(this.angle) - dy * Math.cos(this.angle), -limit, limit),
     );
   }
 
   private fit = () => {
+    if (this.budget?.software && !this.expanded) return;
     if (!this.renderer || this.renderer.getContext().isContextLost()) return;
     const { width, height } = this.canvas.getBoundingClientRect();
     if (!width || !height) return;
     this.viewHeight = height;
+    this.viewWidth = width;
     const aspect = width / height;
-    const size = islandBounds.getSize(new THREE.Vector3());
-    const radius = Math.hypot(size.x, size.z) / 2;
+    const chart = this.overview;
+    if (this.expanded && (this.framing === sites.chart || this.framing === portraitChart) && chart !== this.framing) {
+      this.framing = chart;
+      this.returning = undefined;
+      this.angle = chart.angle;
+      this.height = chart.height;
+      this.focusPoint.set(chart.x,chart.y,chart.z);
+    }
     const halfHeight = this.expanded
-      ? Math.max(25, .8 * radius / aspect, size.y * .5 + radius * .6)
+      ? Math.max(chart.v, chart.h / aspect)
       : Math.max(19.4, 28.75 / aspect);
     this.camera.left = -halfHeight * aspect;
     this.camera.right = halfHeight * aspect;
     this.camera.top = halfHeight;
     this.camera.bottom = -halfHeight;
-    const dpr = Math.min(this.expanded ? devicePixelRatio : Math.max(1.4,devicePixelRatio), this.expanded ? 1.5 : 2, Math.sqrt(2300000 / (width * height)));
+    if (this.framing) {
+      this.targetZoom = this.zoomFor(this.framing);
+      if (!this.returning) this.zoom = this.targetZoom;
+    }
+    const dpr = this.budget.density(width,height,this.expanded);
     if (this.canvas.width !== Math.floor(width*dpr) || this.canvas.height !== Math.floor(height*dpr)) {
       this.renderer.setDrawingBufferSize(width, height, dpr);
     }
@@ -394,6 +559,7 @@ export class VoxelHabitat extends HTMLElement {
   private onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0 && !(this.expanded && event.button === 2)) return;
     this.interruptReturn();
+    this.voyage?.clearHint();
     this.spin = 0;
     this.zoomAnchor = undefined;
     this.targetZoom = this.zoom;
@@ -417,17 +583,20 @@ export class VoxelHabitat extends HTMLElement {
       const [a,b] = this.activePointers.values();
       const pinch = this.pinch;
       const rect = this.canvas.getBoundingClientRect();
-      this.zoom = this.targetZoom = THREE.MathUtils.clamp(pinch.zoom * a.distanceTo(b) / Math.max(1, pinch.distance), .76, 4.5);
+      this.zoom = this.targetZoom = THREE.MathUtils.clamp(pinch.zoom * a.distanceTo(b) / Math.max(1, pinch.distance), .76, this.maxZoom);
       const shift = 1 - this.zoom / pinch.zoom;
       this.pan(pinch.focus,
         (a.x+b.x)/2 - pinch.x + (pinch.x - rect.left - rect.width/2) * shift,
-        (a.y+b.y)/2 - pinch.y + (pinch.y - rect.top - rect.height/2) * shift);
+        (a.y+b.y)/2 - pinch.y + (pinch.y - rect.top - rect.height/2 + this.lift) * shift);
       this.requestDraw();
       return;
     }
     const drag = this.drag;
     if (!drag) {
-      if (this.expanded && event.pointerType === 'mouse') this.hover(this.pick(event));
+      if (this.expanded && event.pointerType === 'mouse') {
+        const action = this.pick(event);
+        this.hover(action, !action && this.voyage?.pick(event, this.camera, false));
+      }
       return;
     }
     if (drag.id !== event.pointerId) return;
@@ -459,24 +628,26 @@ export class VoxelHabitat extends HTMLElement {
       if (this.expanded) {
         const action = this.pick(event);
         if (action) this.fisheryAction(action);
+        else this.voyage?.pick(event, this.camera, true);
       } else this.expand();
     }
     this.drag = undefined;
   };
 
   private pick(event: PointerEvent): FisheryAction | undefined {
-    if (!this.habitat) return;
+    if (!this.habitat || this.voyage?.cellar) return;
     const rect = this.canvas.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2), this.camera);
     return this.raycaster.intersectObjects(this.habitat.fishery.targets, false)[0]?.object.userData.fisheryAction;
   }
 
-  private hover(action?: FisheryAction) {
+  private hover(action?: FisheryAction, island = false) {
+    if (!island) this.voyage?.clearHint();
+    this.canvas.style.cursor = action || island ? 'pointer' : '';
     if (this.hoverAction === action) return;
     this.hoverAction = action;
     this.habitat?.fishery.hover(action);
-    this.canvas.style.cursor = action ? 'pointer' : '';
     this.draw();
   }
 
@@ -522,7 +693,7 @@ export class VoxelHabitat extends HTMLElement {
   }
 
   private draw() {
-    if (!this.renderer || !this.scene || !this.habitat || this.renderer.getContext().isContextLost()) return;
+    if (!this.renderer || !this.scene || !this.habitat || (this.budget.software&&!this.expanded) || this.renderer.getContext().isContextLost()) return;
     this.redraw = false;
     const position = this.focusPoint;
     this.camera.position.set(Math.sin(this.angle) * 60 + position.x, this.height, Math.cos(this.angle) * 60 + position.z);
@@ -534,18 +705,41 @@ export class VoxelHabitat extends HTMLElement {
     this.camera.far = Math.max(180, range * 2 + 30);
     this.camera.lookAt(position);
     this.camera.zoom = this.zoom;
-    this.camera.updateProjectionMatrix();
+    // Offset the lens rather than moving the world. Leave room for both
+    // lines of touch controls and the actual height of translated dialogue.
+    const w=this.viewWidth,h=this.viewHeight;
+    let lift=0;
+    if(this.expanded && !(w>=535 && h<=540)) {
+      if(w<=890)lift=w<=530?34:22;
+      const top=this.voyage?.speechTop;
+      if(top!==undefined && (w<=890 || h<=750))lift=Math.max(lift,(h-top-76)/2);
+    }
+    this.lift=lift;
+    if(lift)this.camera.setViewOffset(w,h,0,lift,w,h);
+    else this.camera.clearViewOffset();
     if (this.expanded) {
+      this.camera.updateMatrixWorld();
       const tilt = Math.atan2(this.height - position.y, 60);
       // World north (-Z) projected onto the tilted orthographic image.
       const north = Math.atan2(Math.sin(this.angle), Math.cos(this.angle) * Math.sin(tilt));
       this.needle.style.transform = 'rotate(' + north + 'rad)';
     }
+    if (this.expanded && this.voyage?.cellar) {
+      this.voyage.update(this.camera, this.time, 1);
+      this.room.toggleAttribute('data-night', true);
+      this.renderer.shadowMap.needsUpdate = true;
+      this.volume?.render(this.renderer, this.voyage.cellar, this.camera, false, this.time);
+      return;
+    }
     const sky = this.expanded ? this.sky : this.dark ? 'night' : 'day';
     const pose = this.time + '/' + sky + '/' + this.expanded;
     if (this.lastPose !== pose) {
       this.habitat.update(this.time, this.daylight(sky));
-      this.renderer.shadowMap.needsUpdate = true;
+      const interval = this.budget.software ? .3 : this.budget.compact ? .064 : 0;
+      if (!this.lastPose || this.paused || this.time-this.shadowTime>=interval) {
+        this.renderer.shadowMap.needsUpdate = true;
+        this.shadowTime=this.time;
+      }
       if (this.expanded) this.room.toggleAttribute('data-night', this.scene.userData.daylight < .5);
       // The miniature shows the village and one neighbouring sailboat. Opening
       // the map reveals the unabridged shipping routes and their occupants.
@@ -558,9 +752,12 @@ export class VoxelHabitat extends HTMLElement {
           }
         } else if (name.startsWith('white-dashed-') || name === 'pirate-ship') object.visible = true;
       });
+      this.troupe?.update();
+      this.port?.model.update(this.time,1-this.scene.userData.daylight);
       this.lastPose = pose;
       this.updateFishery();
     }
+    if (this.expanded) this.voyage?.update(this.camera, this.time, 1-this.scene.userData.daylight);
     this.volume?.render(this.renderer, this.scene, this.camera, !this.expanded, this.time);
   }
 
@@ -577,6 +774,7 @@ export class VoxelHabitat extends HTMLElement {
     }
     this.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach(button => {
       const label = (this.paused ? button.dataset.play : button.dataset.pause)!;
+      button.toggleAttribute('data-still',this.still);
       button.title = label;
       button.setAttribute('aria-label', label);
     });
@@ -585,7 +783,7 @@ export class VoxelHabitat extends HTMLElement {
     sky.querySelector('span')!.textContent = skyNames[this.sky][this.locale];
     sky.title = this.locale ? '切换光照' : 'Change lighting';
     this.lastPose = '';
-    if ((!this.visible && !this.expanded) || document.hidden) {
+    if (((!this.visible || this.budget.software) && !this.expanded) || document.hidden) {
       this.spin = 0;
       return;
     }
@@ -597,7 +795,9 @@ export class VoxelHabitat extends HTMLElement {
     const moving = this.redraw || this.spin !== 0 || this.zoom !== this.targetZoom || !!this.sunChange || !!this.returning;
     const fps = this.expanded ? 30 : 20;
     if (moving || now - this.last >= 1000 / fps - 1) {
-      const dt = this.last ? Math.min(now - this.last, 120) / 1000 : 0;
+      const elapsed=this.last?now-this.last:0;
+      const adapt=this.budget.measure(elapsed,this.expanded);
+      const dt = Math.min(elapsed, this.budget.software?280:120) / 1000;
       this.time += dt;
       this.last = now;
       if (this.spin) {
@@ -610,17 +810,25 @@ export class VoxelHabitat extends HTMLElement {
         const next = this.zoom + (this.targetZoom - this.zoom) * (1 - Math.exp(-dt / .09));
         this.advanceZoom(Math.abs(this.targetZoom - next) < .0005 ? this.targetZoom : next);
       }
-      this.draw();
+      if(adapt)this.fit();
+      else this.draw();
     }
     this.frame = requestAnimationFrame(this.tick);
   };
 
   disconnectedCallback() {
     cancelAnimationFrame(this.frame);
+    cancelAnimationFrame(this.demand);
     this.events?.abort();
     this.resize?.disconnect();
     this.intersection?.disconnect();
     this.preferences?.disconnect();
+    this.voyage?.dispose();
+    this.voyage = undefined;
+    this.troupe?.dispose();
+    this.troupe = undefined;
+    this.port?.model.dispose();
+    this.port = undefined;
     this.habitat?.dispose();
     this.volume?.dispose();
     this.scene?.traverse(object => {

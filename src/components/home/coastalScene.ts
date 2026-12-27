@@ -1,3 +1,4 @@
+import { offshore as offshoreLight } from './isles/light';
 import * as THREE from "three";
 import { createCoastalResidents } from './coastalResidents';
 import { createIslandEcology } from './islandEcology';
@@ -11,13 +12,26 @@ import { buildIslandTerrain, groundHeight, islandLayout, sampleRoute } from './i
 
 // Procedural coastal architecture with voxel interpretations of Terraria residents.
 export function buildHabitat(scene: THREE.Scene) {
+  const work=assembleHabitat(scene);
+  let step=work.next();
+  while(!step.done) step=work.next();
+  return step.value;
+}
+
+// In a browser the host can give input and scrolling a turn between these
+// pieces. Static checks can run the very same build to completion at once.
+export function* assembleHabitat(scene: THREE.Scene) {
   const terrain = buildIslandTerrain(scene);
+  yield;
   const ecology = createIslandEcology(scene);
   const birds = createSeaBirds(scene);
   const dragon = createStardustDragon(scene);
+  yield;
   const lifeTree = createLifeTree(scene);
   let reducedMotion=false;
+  yield;
   const harborAndCave = createHarborAndCave(scene);
+  yield;
   let offset = islandLayout.house;
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const material = new THREE.MeshStandardMaterial({ roughness: 0.88 });
@@ -347,6 +361,7 @@ export function buildHabitat(scene: THREE.Scene) {
     parent.add(item);
     return item;
   };
+  yield;
   const campfire = new THREE.Group();campfire.name='beach-campfire';
   // Sit on the front lawn beyond the porch; the stone ring rests on the grass.
   campfire.position.set(-2,groundHeight(-2,4.4),4.4);scene.add(campfire);
@@ -515,11 +530,15 @@ export function buildHabitat(scene: THREE.Scene) {
   const hand = new THREE.Vector3();
   // Real surface displacement, not just sliding marks on a flat plane.
   // Cover the full orthographic frustum at every orbit angle, including corners.
-  const oceanGeometry = new THREE.PlaneGeometry(192, 192, 128, 128);
+  yield;
+  const oceanGeometry = new THREE.PlaneGeometry(192, 192, 88, 88);
   oceanGeometry.rotateX(-Math.PI / 2);
-  // Keep the original grid around the pier. Space the outer rows farther
-  // apart so even a tall phone sees water all the way to the edge.
-  const offshore = (n: number) => n + Math.sign(n) * 560 * (Math.max(0, Math.abs(n) - 60) / 36) ** 3;
+  // Keep the original 1.5-unit sampling around the harbour. The outer
+  // rows spread out so a tall phone sees sea all the way to the edge.
+  const offshore = (n: number) => {
+    const a = Math.abs(n)*44/96;
+    return Math.sign(n) * (1.5*a + 11*(Math.max(0,a-14)/22)**2 + 569*(Math.max(0,a-36)/8)**3);
+  };
   const grid = oceanGeometry.attributes.position;
   for (let i = 0; i < grid.count; i++) {
     grid.setXYZ(i, offshore(grid.getX(i)), -.84, offshore(grid.getZ(i)));
@@ -540,6 +559,7 @@ export function buildHabitat(scene: THREE.Scene) {
   // The water itself can stay on the GPU instead of uploading two full
   // vertex buffers every frame.
   oceanMaterial.onBeforeCompile = shader => {
+    offshoreLight(shader);
     shader.uniforms.waveTime = waveTime;
     shader.vertexShader = 'uniform float waveTime;\n' + shader.vertexShader
       .replace('#include <beginnormal_vertex>', `
@@ -560,6 +580,7 @@ export function buildHabitat(scene: THREE.Scene) {
     color: "#438b92",
     roughness: 1,
   });
+  seabedMaterial.onBeforeCompile=offshoreLight;
   const seabedGeometry = new THREE.PlaneGeometry(1312, 1312);
   seabedGeometry.rotateX(-Math.PI / 2);
   const seabed = new THREE.Mesh(seabedGeometry, seabedMaterial);
@@ -574,19 +595,28 @@ export function buildHabitat(scene: THREE.Scene) {
     depthWrite: false,
   });
   const rippleCount = 650;
-  const ripples = new THREE.InstancedMesh(
-    geometry,
-    rippleMaterial,
-    rippleCount,
-  );
-  const rippleOrigins: THREE.Vector3[] = [];
-  const rippleTransform = new THREE.Object3D();
+  const ripplePlane = new THREE.PlaneGeometry(1,1);
+  ripplePlane.rotateX(-Math.PI/2);
+  const ripples = new THREE.InstancedMesh(ripplePlane,rippleMaterial,rippleCount);
+  const rippleTransform = new THREE.Matrix4();
   for (let i = 0; i < rippleCount; i++) {
-    rippleOrigins.push(
-      new THREE.Vector3(-45 + rand() * 90, 0, -45 + rand() * 90),
-    );
+    ripples.setMatrixAt(i,rippleTransform.makeTranslation(-45+rand()*90,0,-45+rand()*90));
   }
-  ripples.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  // Let the same wave clock carry flat glints on the GPU. The boat still
+  // samples the analytic wave on the CPU, at its exact position.
+  rippleMaterial.onBeforeCompile=shader=>{
+    shader.uniforms.waveTime=waveTime;
+    shader.vertexShader='uniform float waveTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float id=float(gl_InstanceID);
+      float dx=.12*sin(waveTime*.7+id);
+      float x=instanceMatrix[3].x+dx,z=instanceMatrix[3].z;
+      transformed.x=position.x*(.4+.2*sin(waveTime*1.5+id))+dx;
+      transformed.z=position.z*.032;
+      transformed.y=-.8+.085*sin(x*1.6+z*.7-waveTime*1.7)+.045*sin(z*2.2-waveTime*1.1);
+    `);
+  };
+  ripples.name='wave-glints';
   ripples.frustumCulled = false;
   scene.add(ripples);
   const smoke = new THREE.Group();
@@ -635,6 +665,7 @@ export function buildHabitat(scene: THREE.Scene) {
   const houseLights = [[-2,2.5,2.1],[.6,1.8,1.9],[-2.2,5,2.2],[5.8,1.8,3.35]].map(([x,y,z])=>{
     const light = new THREE.PointLight('#ffcb82',0,5,1.5);light.position.set(x,y,z).add(islandLayout.house);scene.add(light);return light;
   });
+  yield;
   const residents = createCoastalResidents(scene, sailboat);
   let currentAnimationTime=0,fishingOffset=0;
   const fishery=createFishery(scene,{root:fisher,legs,arm,route:walkingRoute,onReturn:()=>{fishingOffset=currentAnimationTime;}});
@@ -696,19 +727,6 @@ export function buildHabitat(scene: THREE.Scene) {
         puff.material.opacity=Math.sin(rise*Math.PI)*.12;
       });
       waveTime.value = time;
-      rippleOrigins.forEach((p, i) => {
-        const x = p.x + Math.sin(time * 0.7 + i) * 0.12;
-        rippleTransform.position.set(x, wave(x, p.z, time) + 0.04, p.z);
-        rippleTransform.scale.set(
-          0.2 + 0.4 * (0.5 + 0.5 * Math.sin(time * 1.5 + i)),
-          0.008,
-          0.025,
-        );
-        rippleTransform.updateMatrix();
-        ripples.setMatrixAt(i, rippleTransform.matrix);
-      });
-      ripples.instanceMatrix.needsUpdate = true;
-
       // Dawn is one quarter-cycle before noon; the ship is home by sunset.
       const voyage = ((elapsed+11.25)%45)/45;
       const departing = voyage < .1;
@@ -823,6 +841,7 @@ export function buildHabitat(scene: THREE.Scene) {
       riggingMaterial.dispose();
       staticMeshes.forEach(mesh=>mesh.dispose());
       ripples.dispose();
+      ripplePlane.dispose();
       geometry.dispose();
       material.dispose();
       lanternMaterial.dispose();

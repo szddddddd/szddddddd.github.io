@@ -2,7 +2,13 @@
 
 My personal site at [szddddddd.github.io](https://szddddddd.github.io/). I study 3D vision at ShanghaiTech University and keep my projects, technical reports, reading notes and essays here.
 
-英文版在 `/`，中文版在 `/zh/`。首页的海岛沿用原来的体素场景，可拖动旋转，也可以点开看海、切换昼夜或让渔船出航。项目、报告、笔记、人文随笔和个人介绍都是独立的静态页面，可以直接分享。
+英文版在 `/`，中文版在 `/zh/`。首页的小岛可以拖动旋转，点「探索群岛」能到海上转一转。项目、报告、笔记、人文随笔和个人介绍都是独立的静态页面，可以直接分享。
+
+## 灯塔群岛
+
+从风车港出发，可点海图上的岛，也可翻开航海志去找十位居民。铃珊湾的浮铃、赤炉堡地下的三道炉锁、弦月峰的星盘各有回应。留意海面上多出来的那座小岛。
+
+拖动旋转，滚轮或双指缩放，按住 Shift 拖动平移。方向键也能调整视角。点罗盘或按 Home 回到全景。声音默认关闭，点扬声器开启。航海进度保存在当前浏览器，中英文共用。
 
 ## 本地运行
 
@@ -21,6 +27,7 @@ npm run dev
 | --- | --- |
 | 姓名、邮箱、实验室、奖项 | [profile.ts](src/data/profile.ts) 和 [site.ts](src/config/site.ts) |
 | 中英自述与研究方向 | [HomePage.astro](src/components/pages/HomePage.astro) 和 [AboutPage.astro](src/components/pages/AboutPage.astro) |
+| 海岛、航海志和中英文对白 | [群岛场景](src/components/home/isles/)、[对白](src/components/home/isles/legends.ts) 和 [插画维护说明](docs/art.md) |
 | 首页三项精选及项目封面 | [selection.ts](src/data/selection.ts) 的 `selected` 与 `covers` |
 | 项目、课程作品、附件 | [项目维护说明](docs/adding-a-project.md) |
 | 技术报告、作者顺序、预览选页 | [publications.ts](src/data/publications.ts) |

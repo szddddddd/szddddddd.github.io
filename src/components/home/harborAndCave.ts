@@ -4,7 +4,7 @@ import { caveLayout, islandLayout } from './islandTerrain';
 // Traders follow the eastern cape and northern coast before heading offshore to the northwest.
 export const tradeRoute=new THREE.CatmullRomCurve3([
   new THREE.Vector3(20.3,0,-.7),new THREE.Vector3(22.4,0,-4.7),
-  new THREE.Vector3(23,0,-15),new THREE.Vector3(16,0,-24),
+  new THREE.Vector3(22.7,0,-15),new THREE.Vector3(16,0,-24),
   new THREE.Vector3(3,0,-28),new THREE.Vector3(-11,0,-26),
   new THREE.Vector3(-23,0,-23),new THREE.Vector3(-37,0,-28),new THREE.Vector3(-52,0,-37)
 ],false,'centripetal');

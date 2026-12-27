@@ -83,7 +83,8 @@ function stamp(rows:string[],palette=ink) {
   const paths=Object.entries(path).map(([key,d])=>`<path fill="${palette[key]}" d="${d}"/>`).join('');
   return `<svg class="ink-stamp" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*2}" height="${rows.length*2}" shape-rendering="crispEdges" aria-hidden="true">${paths}</svg>`;
 }
-export function glyph(id:keyof typeof blocks) { return stamp(blocks[id]); }
+const stamps:Partial<Record<keyof typeof blocks,string>>={};
+export function glyph(id:keyof typeof blocks) { return stamps[id]??=stamp(blocks[id]); }
 
 const faces:Record<Person,[string,string,string,string,string]> = {
   guide:   ['#734028','#76a756','....kkkkk...','..kkhhhhhkk.','.khhmmhhhhk.'],

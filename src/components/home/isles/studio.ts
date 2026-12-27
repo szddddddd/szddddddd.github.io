@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Relief } from './strata';
+import { palette, Relief } from './strata';
 import { offshore } from './light';
 
 export type Point = [number,number,number];
@@ -66,7 +66,7 @@ export class Joint {
 
 function glowMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms:{amount:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{amount:{value:.22}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:`varying vec2 xy; varying vec3 dye;
       void main(){
         xy=uv*2.-1.;
@@ -136,6 +136,7 @@ export class Studio {
   // Bake rigid transforms once. Only the moving suffix of each instance
   // attribute is transferred again during animation.
   finish() {
+    const color=palette();
     if(this.land.heights.size) {
       const landscape=this.land.finish();
       landscape.name=this.root.name+'-cliffs';
@@ -153,15 +154,15 @@ export class Studio {
       mesh.name=this.root.name+'-'+finish;
       mesh.castShadow=mesh.receiveShadow=!lit;
       if(halo) mesh.renderOrder=4;
-      const color=new THREE.Color(),matrix=new THREE.Matrix4();
+      const matrix=new THREE.Matrix4();
       const moving:Stroke[]=[];
       for(const s of marks) {
         if(s.pivot.moving){moving.push(s);continue;}
-        mesh.setColorAt(count,color.set(s.color));
+        mesh.setColorAt(count,color(s.color));
         mesh.setMatrixAt(count++,matrix.multiplyMatrices(s.pivot.matrix,s.local));
       }
       if(moving.length) {
-        moving.forEach((s,i)=>mesh.setColorAt(count+i,color.set(s.color)));
+        moving.forEach((s,i)=>mesh.setColorAt(count+i,color(s.color)));
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         this.streams.push(()=>{
           let i=count;
@@ -185,8 +186,8 @@ export class Studio {
     if(this.pools.length)this.root.traverse(o=>{
       if(o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial)this.bounce(o.material);
     });
+    // Joints and the moving suffix were posed above for the initial bounds.
     this.root.updateMatrixWorld(true);
-    this.update(0,0);
     return this;
   }
   update(seconds:number,night:number) {
@@ -203,4 +204,14 @@ export class Studio {
     this.streams.length=0;
     this.joints.length=0;
   }
+}
+
+// One face-coloured cliff and one instanced block exercise both offshore
+// programs. No buffers are uploaded for these samples, which never render.
+export function coastSample() {
+  const sample=new Studio('coast-sample');
+  sample.land.add(0,0,-1,0,'#fff');
+  sample.pen.box(0,0,0,1,1,1,0xffffff);
+  sample.pool(0,0,0,1,0,0);
+  return sample.finish();
 }

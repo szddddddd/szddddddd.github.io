@@ -19,6 +19,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
     lightPosition: { value: new THREE.Vector3() },
     lightDirection: { value: new THREE.Vector3() },
     lightColor: { value: light.color },
+    wash: { value: new THREE.Vector4() },
     miniature: { value: false },
     cellar: { value: false },
     daylight: { value: 1 },
@@ -48,6 +49,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
       uniform mat4 inverseProjection, cameraWorld, lightMatrix;
       uniform vec3 lightPosition, lightDirection, lightColor;
       uniform float strength, coneCos, innerCos;
+      uniform vec4 wash;
       uniform bool miniature, cellar;
       uniform float daylight, tide;
       varying vec2 screenUv;
@@ -59,6 +61,16 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
       vec3 worldAt(float depth) {
         vec4 p = inverseProjection * vec4(screenUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
         return (cameraWorld * vec4(p.xyz / p.w, 1.0)).xyz;
+      }
+      // Apply the compass wash in the existing screen-space pass, after
+      // the colour conversion. The underlying water and its depth stay intact.
+      void compassWash() {
+        vec2 p=(screenUv-wash.xy)*wash.zw;
+        float r=length(p);
+        if (r>=.98) return;
+        float opacity=.91-.15*clamp((r-.1)/.38,0.,1.)-.76*clamp((r-.48)/.5,0.,1.);
+        vec3 ink=cellar ? vec3(15.,17.,36.) : daylight<.5 ? vec3(16.,35.,47.) : vec3(195.,237.,226.);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,ink/255.,opacity);
       }
       void main() {
         vec4 base = texture2D(beauty, screenUv);
@@ -76,6 +88,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
             fog+=vec3(.91,.47,.1)*smoothstep(.997,.9999,hash(spark))*(.48+.36*sin(tide+hash(spark)*34992.));
             gl_FragColor=vec4(fog,1.);
           }
+          compassWash();
           return;
         }
         vec3 origin = worldAt(0.0);
@@ -168,6 +181,7 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
           rgb += fleck * mix(.14,.33,daylight);
           gl_FragColor = vec4(rgb,1.);
         }
+        if (!miniature) compassWash();
         if (miniature) {
           // Project each ray onto the sea. The paper edge is anchored to the
           // same world-space grid as the terrain, even when the camera turns.
@@ -214,6 +228,13 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
   const size = new THREE.Vector2();
   const destination = new THREE.Vector3();
   return {
+    chartSize(width:number, height:number, rem:number) {
+      // Match the compact label used in landscape orientation.
+      const compact=matchMedia('(max-height:640px) and (min-width:531px)').matches;
+      const w=width/rem,h=height/rem;
+      if (compact) uniforms.wash.value.set(9.5/w,1-1.1/h,w/21,h/4.4);
+      else uniforms.wash.value.set(6.4/w,1-1.8/h,w/17,h/6.9);
+    },
     async prepare(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
       // Match the two actual render targets. Compiling only to the screen
       // would leave the expensive linear-color materials until first draw.
@@ -222,12 +243,44 @@ export function createLighthouseVolume(light: THREE.SpotLight, hdr = true, sampl
       renderer.setRenderTarget(null);
       await Promise.all([island, renderer.compileAsync(composite, screenCamera)]);
     },
+    // Start linking while the chart module is in flight. The real
+    // materials will claim these programs and wait for them in warm().
+    prime(renderer:THREE.WebGLRenderer, sample:THREE.Object3D, camera:THREE.Camera, scene:THREE.Scene) {
+      const previous = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(target);
+        renderer.compile(sample,camera,scene);
+      } finally { renderer.setRenderTarget(previous); }
+    },
     async warm(renderer: THREE.WebGLRenderer, object: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
       const previous = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      const ready = renderer.compileAsync(object, camera, scene);
-      renderer.setRenderTarget(previous);
+      let ready;
+      try {
+        renderer.setRenderTarget(target);
+        ready = renderer.compileAsync(object, camera, scene);
+      } finally { renderer.setRenderTarget(previous); }
       await ready;
+    },
+    // compileAsync doesn't upload instance buffers or create depth
+    // programs. Exercise both on a tiny viewport in the existing target.
+    // Never touch the displayed canvas or leave the main shadow pass dirty.
+    preview(renderer:THREE.WebGLRenderer, scene:THREE.Scene) {
+      const previous=renderer.getRenderTarget();
+      const viewport=target.viewport.clone();
+      const pending=renderer.shadowMap.needsUpdate;
+      const camera=new THREE.OrthographicCamera(-16,16,16,-16,.5,100);
+      camera.position.set(0,25,45);
+      camera.lookAt(0,3,0);
+      try {
+        target.viewport.set(0,0,8,8);
+        renderer.setRenderTarget(target);
+        renderer.shadowMap.needsUpdate=true;
+        renderer.render(scene,camera);
+      } finally {
+        target.viewport.copy(viewport);
+        renderer.setRenderTarget(previous);
+        renderer.shadowMap.needsUpdate=pending;
+      }
     },
     render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, miniature = false, time = 0) {
       renderer.getDrawingBufferSize(size);

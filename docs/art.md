@@ -22,6 +22,24 @@ The drawings are TypeScript in `src/components/home/isles/`. `Studio` collects v
 
 The island modules are `port.ts`, `reef.ts`, `keep.ts`, `vault.ts` and `moon.ts`. The moth, rays and whale have their own rigs. Tiny navigation stamps and portraits come from `glyphs.ts`. Text in `legends.ts` pairs Chinese with English. When moving a resident, check both the wide view and the portrait camera at the smallest phone width.
 
+### Measuring a first visit
+
+After `npm run build`, run `npm run test:perf` with hardware WebGL 2 available in Chrome. Use `TEST_SITE` to check a deployed site. The test opens a fresh browser for every sample. It prints the median of three runs per profile by default. Set `PERF_RUNS` to change the count.
+
+The desktop profile uses a 1366 × 840 viewport. The touch profile uses 390 × 844 at 3× pixel density and fourfold CPU throttling. It still uses the computer's GPU. Compare revisions on the same machine and under similar load.
+
+| Metric | Measurement |
+| --- | --- |
+| `chartMs` | From the Explore click to the first animation callback after drawing the whole chart. The homepage renderer is already ready when the test clicks. |
+| `openingGapMs` | Longest interval between starts of scene draws during opening and the next two seconds, including the wait for the first draw. |
+| `crossingGapMs` | Largest such gap while visiting the cay, peak, keep and vault in order. |
+| `vaultMs` | From clicking Enter vault to the first animation callback after its first draw. |
+| `crossingDrawMs` | Median CPU time spent submitting a draw over the three above-water visits. |
+
+The animation callback is an estimate of when a frame can be displayed. The GPU can still have work queued. The test also checks that an ordinary visit to the homepage leaves the chart module unloaded. Timing instrumentation lives in the test browser only.
+
+### Typeface subsets
+
 DM Sans, Newsreader and Noto Serif SC are hosted locally. Their SIL Open Font Licenses accompany the files. The original Linux Biolinum resources remain available for compatibility. The optional Chinese subsetting tool uses Python, `fonttools[woff]` and a local copy of the [Noto Serif SC variable font](https://github.com/google/fonts/tree/main/ofl/notoserifsc). It reads heading text from a completed build and essay text from the repository. Supply the path to the variable TTF.
 
 ```sh

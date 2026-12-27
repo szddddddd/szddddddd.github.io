@@ -61,6 +61,42 @@ async function testWater(p) {
   assert(alphas.every(a=>a===255),'Gaps at sea '+alphas);
 }
 
+// Hold both downloads independently. A very early tap should be honoured,
+// and a late module must not reopen a dialog the visitor already dismissed.
+async function testEarlyVisit() {
+  const p=await browser.newPage({viewport,reducedMotion:'reduce'});
+  p.on('pageerror',error=>issues.push(error.message));
+  const engine=Promise.withResolvers(), chart=Promise.withResolvers();
+  try {
+    await p.route(/voxelHabitat\.[^/]+\.js$/,async route=>{await engine.promise;await route.continue();});
+    await p.route(/voyage\.[^/]+\.js$/,async route=>{await chart.promise;await route.continue();});
+    await p.goto(site.url+'/zh/',{waitUntil:'domcontentloaded'});
+    await p.waitForSelector('voxel-habitat:is([data-booting],[data-postcard])');
+    await p.click('.turntable');
+    await p.waitForSelector('[data-explore][aria-busy=true]');
+    engine.resolve();
+    await p.waitForSelector('.island-room[open]',{timeout:45000});
+    assert.equal(await p.locator('[data-explore][aria-busy]').count(),0);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.island-room',{state:'hidden'});
+    chart.resolve();
+    await wait(p,()=>!document.querySelector('voxel-habitat').charting);
+    assert(await scene(p).evaluate(s=>!s.room.open && !s.voyage && s.graphics.contains(s.canvas)));
+
+    await p.click('[data-explore]');
+    await p.waitForSelector('.island-room[data-site=chart][open]');
+    await p.click('.sea-chart [data-port=keep]');
+    await p.click('.isle-actions [data-port=vault]');
+    await p.waitForSelector('.island-room[data-site=vault]');
+    await p.keyboard.press('Escape');
+    await p.click('[data-explore]');
+    await p.waitForSelector('.island-room[data-site=chart][open]');
+    assert.equal(await p.locator('.island-room canvas').count(),1);
+    assert.equal(await p.locator('.sea-chart').count(),1);
+    console.log('Passed: early tap, cancelled chart download, direct vault visit and single chart on reopen.');
+  } finally {engine.resolve();chart.resolve();await p.close();}
+}
+
 async function testLoading(startAngle) {
   const page=await browser.newPage({viewport,reducedMotion:'reduce'});
   page.on('pageerror',error=>issues.push(error.message));
@@ -253,5 +289,6 @@ try {
   await mobile.close();
   console.log('Passed: pinch zoom with a moving midpoint, touch gestures and reduced-motion mode.');
   await testLoading(start.yaw);
+  await testEarlyVisit();
   assert.deepEqual(issues,[]);
 } finally { await browser.close(); site.close(); }

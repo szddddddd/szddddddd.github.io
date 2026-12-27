@@ -5,8 +5,9 @@ import { assembleHabitat, type buildHabitat } from './coastalScene';
 import { FrameBudget } from './isles/budget';
 import { batchTroupe } from './isles/troupe';
 import { makePort } from './isles/port';
+import { coastSample } from './isles/studio';
 import { createLighthouseVolume } from './lighthouseVolume';
-import { finishTurntable, installTurntable, softwareDrawing } from './turntable';
+import { finishTurntable, installTurntable, loadIsles, softwareDrawing } from './turntable';
 import type { FisheryAction, FisheryPhase } from './islandFishery';
 
 type Sky = 'cycle' | 'day' | 'night';
@@ -156,6 +157,9 @@ export class VoxelHabitat extends HTMLElement {
       await new Promise(requestAnimationFrame);
       if (options.signal.aborted) return;
       this.troupe = batchTroupe(scene);
+      // The instance batch commits all of the village transforms before
+      // each render. Three can reuse them when it traverses the same scene.
+      scene.matrixWorldAutoUpdate = false;
       this.port = makePort();
       scene.add(this.port.model.root);
       this.budget.prepare(scene);
@@ -182,20 +186,26 @@ export class VoxelHabitat extends HTMLElement {
         this.angle = startAngle + view.rotation;
         restoreFocus = view.focused;
       }
-      this.fit();
+      if (!this.hasAttribute('data-launch')) this.fit();
     } catch (error) {
       console.warn('Showing the turntable island illustration.', error);
       this.disconnectedCallback();
+      delete this.dataset.booting;
       delete this.dataset.launch;
       delete this.dataset.postcard;
+      this.querySelector('[data-explore]')?.removeAttribute('aria-busy');
       installTurntable(this);
       return;
     }
-    this.resize = new ResizeObserver(this.fit);
+    this.resize = new ResizeObserver(([entry]) => {
+      const {width,height}=entry.contentRect;
+      if (width !== this.viewWidth || height !== this.viewHeight) this.fit();
+    });
     this.resize.observe(this.canvas);
     this.intersection = new IntersectionObserver(([entry]) => {
+      const changed = this.visible !== entry.isIntersecting;
       this.visible = entry.isIntersecting;
-      this.sync();
+      if (changed && !this.expanded) this.sync();
     });
     this.intersection.observe(this);
     this.preferences = new MutationObserver(this.sync);
@@ -216,13 +226,19 @@ export class VoxelHabitat extends HTMLElement {
       if (options.signal.aborted) return;
       if (view) this.angle = startAngle + view.rotation;
       this.lastPose = '';
-      this.fit();
+      this.fit(false);
       this.dataset.ready = '';
       this.canvas.tabIndex = 0;
       if (view?.focused) this.canvas.focus({ preventScroll: true });
       this.sync();
     }, options);
-    this.querySelector('[data-explore]')!.addEventListener('click', () => this.expand(), options);
+    const explore = this.querySelector<HTMLButtonElement>('[data-explore]')!;
+    // Start the module request on a deliberate press, before the click's
+    // modal layout. Scrolling or rotating the thumbnail never downloads it.
+    explore.addEventListener('pointerdown', event => {
+      if (event.isPrimary && event.button === 0 && !this.voyage) void loadIsles().catch(() => {});
+    }, options);
+    explore.addEventListener('click', () => this.expand(), options);
     this.querySelector('[data-close]')!.addEventListener('click', this.fold, options);
     this.room.addEventListener('click', e => {
       if (e.target === this.room) this.fold();
@@ -279,6 +295,7 @@ export class VoxelHabitat extends HTMLElement {
     this.canvas.addEventListener('click', this.onTap, options);
     this.canvas.addEventListener('pointerleave', () => { if (!this.drag) this.hover(undefined); }, options);
     this.canvas.addEventListener('keydown', this.onKeydown, options);
+    delete this.dataset.booting;
     this.dataset.ready = '';
     this.canvas.tabIndex = 0;
     if (this.hasAttribute('data-launch')) {
@@ -301,12 +318,12 @@ export class VoxelHabitat extends HTMLElement {
       delete this.dataset.postcard;
       this.canvas.tabIndex=0;
     }
+    void this.chart();
     // Keep the print in place, behind the translucent opening and closing sea.
     this.graphics.setAttribute('data-away', '');
     this.room.querySelector('.room-view')!.append(this.canvas);
     this.printAngle = this.angle;
     this.room.showModal();
-    void this.chart();
     this.dayOffset ??= (this.sunAngle ?? 0) - this.time * sunPeriod;
     this.resetView(false);
     this.sync();
@@ -317,25 +334,36 @@ export class VoxelHabitat extends HTMLElement {
     if (this.voyage || this.charting || !this.scene || !this.port) return;
     const signal = this.events!.signal;
     this.charting = true;
+    let sample;
     try {
-      const { createVoyage } = await import('./isles/voyage');
-      if (signal.aborted) return;
+      const bundle=loadIsles();
+      if (!this.budget.compact && this.renderer?.extensions.has('KHR_parallel_shader_compile')) {
+        sample=coastSample();
+        this.volume!.prime(this.renderer,sample.root,this.camera,this.scene);
+      }
+      const { createVoyage } = await bundle;
+      if (signal.aborted || !this.expanded) return;
       this.voyage = await createVoyage({
         room: this.room, scene: this.scene, home: this.port, signal,
-        zh: !!this.locale, now: () => this.time, reduced: () => this.paused,
+        zh: !!this.locale, compact:this.budget.compact, now: () => this.time, reduced: () => this.paused,
+        preview: room => {
+          if(!this.budget.software && this.renderer && !this.renderer.getContext().isContextLost())
+            this.volume?.preview(this.renderer,room);
+        },
+        moving: () => !!this.returning || !!this.drag || !!this.spin || this.zoom!==this.targetZoom,
         prepare: root => this.budget.prepare(root),
         warm: (root, scene) => this.volume!.warm(this.renderer!, root, this.camera, scene),
         frame: (view, cut) => this.frameView(view, cut),
         refresh: () => { this.lastPose = ''; this.requestDraw(); },
       });
       if (!this.voyage || !this.expanded) return;
-      this.voyage.reset();
       this.lastPose = '';
       this.requestDraw();
     } catch (error) {
       // The working harbour remains usable if a lazy chunk fails to load.
       console.warn('Outer islands unavailable', error);
     } finally {
+      sample?.dispose();
       this.charting = false;
     }
   }
@@ -369,10 +397,7 @@ export class VoxelHabitat extends HTMLElement {
     }
     if (this.room.hasAttribute('data-folding')) return;
     this.room.setAttribute('data-folding', '');
-    const exit = this.room.animate([
-      { opacity: 1, clipPath:'inset(0 0 round .9rem)' },
-      { opacity: 0, clipPath:'inset(3.5% 5% round 1rem)' },
-    ], { duration: 190, easing: 'ease-in-out' });
+    const exit = this.room.animate([{opacity:1},{opacity:0}], { duration: 190, easing: 'ease-in-out' });
     exit.onfinish = exit.oncancel = this.closeRoom;
   };
 
@@ -404,7 +429,9 @@ export class VoxelHabitat extends HTMLElement {
       this.zoom = this.targetZoom = 1;
       this.focusPoint.copy(printTarget);
     }
-    this.fit();
+    // Both moving the canvas into the dialog and returning it to the
+    // page run sync immediately afterwards. Only paint once at that size.
+    this.fit(resetAngle);
   }
 
   private cancelInput() {
@@ -506,13 +533,14 @@ export class VoxelHabitat extends HTMLElement {
     );
   }
 
-  private fit = () => {
+  private fit = (paint = true) => {
     if (this.budget?.software && !this.expanded) return;
     if (!this.renderer || this.renderer.getContext().isContextLost()) return;
     const { width, height } = this.canvas.getBoundingClientRect();
     if (!width || !height) return;
     this.viewHeight = height;
     this.viewWidth = width;
+    if (this.expanded) this.volume?.chartSize(width,height,parseFloat(getComputedStyle(document.documentElement).fontSize));
     const aspect = width / height;
     const chart = this.overview;
     if (this.expanded && (this.framing === sites.chart || this.framing === portraitChart) && chart !== this.framing) {
@@ -537,7 +565,7 @@ export class VoxelHabitat extends HTMLElement {
     if (this.canvas.width !== Math.floor(width*dpr) || this.canvas.height !== Math.floor(height*dpr)) {
       this.renderer.setDrawingBufferSize(width, height, dpr);
     }
-    this.draw();
+    if (paint) this.draw();
   };
 
   private onKeydown = (event: KeyboardEvent) => {
@@ -662,7 +690,7 @@ export class VoxelHabitat extends HTMLElement {
     if (this.hoverAction === action) return;
     this.hoverAction = action;
     this.habitat?.fishery.hover(action);
-    this.draw();
+    this.requestDraw();
   }
 
   private fisheryAction(action: FisheryAction) {
@@ -739,7 +767,7 @@ export class VoxelHabitat extends HTMLElement {
       this.needle.style.transform = 'rotate(' + north + 'rad)';
     }
     if (this.expanded && this.voyage?.cellar) {
-      this.voyage.update(this.camera, this.time, 1);
+      this.voyage.update(this.camera, this.time, 1, w, h);
       this.room.toggleAttribute('data-night', true);
       this.renderer.shadowMap.needsUpdate = true;
       this.volume?.render(this.renderer, this.voyage.cellar, this.camera, false, this.time);
@@ -771,7 +799,7 @@ export class VoxelHabitat extends HTMLElement {
       this.lastPose = pose;
       this.updateFishery();
     }
-    if (this.expanded) this.voyage?.update(this.camera, this.time, 1-this.scene.userData.daylight);
+    if (this.expanded) this.voyage?.update(this.camera, this.time, 1-this.scene.userData.daylight, w, h);
     this.volume?.render(this.renderer, this.scene, this.camera, !this.expanded, this.time);
   }
 
@@ -801,6 +829,7 @@ export class VoxelHabitat extends HTMLElement {
       this.spin = 0;
       return;
     }
+    this.last = performance.now();
     this.draw();
     if (!this.paused) this.frame = requestAnimationFrame(this.tick);
   };
@@ -809,7 +838,7 @@ export class VoxelHabitat extends HTMLElement {
     const moving = this.redraw || this.spin !== 0 || this.zoom !== this.targetZoom || !!this.sunChange || !!this.returning;
     const fps = this.expanded ? 30 : 20;
     if (moving || now - this.last >= 1000 / fps - 1) {
-      const elapsed=this.last?now-this.last:0;
+      const elapsed=this.last?Math.max(0,now-this.last):0;
       const adapt=this.budget.measure(elapsed,this.expanded);
       const dt = Math.min(elapsed, this.budget.software?280:120) / 1000;
       this.time += dt;

@@ -11,7 +11,8 @@ import { legends, locals, people, type Person } from './legends';
 
 type Crew = {
   room:HTMLDialogElement; home:Island; scene:THREE.Scene; signal:AbortSignal;
-  zh:boolean; now:()=>number; reduced:()=>boolean;
+  zh:boolean; compact:boolean; now:()=>number; reduced:()=>boolean;
+  moving:()=>boolean; preview:(scene:THREE.Scene)=>void;
   prepare:(root:THREE.Object3D)=>void;
   warm:(object:THREE.Object3D,scene:THREE.Scene)=>Promise<void>;
   frame:(view:View,cut?:boolean)=>void; refresh:()=>void;
@@ -19,22 +20,35 @@ type Crew = {
 
 export async function createVoyage(crew:Crew) {
   const world = new World(crew.scene, crew.home, crew.prepare);
+  const cancelled=()=>crew.signal.aborted || !crew.room.open;
+  // Several scheduler continuations can land in one frame. Small devices
+  // get a new frame per build, faster ones can start the next job sooner.
+  const next=()=>!crew.compact && typeof globalThis.scheduler?.yield==='function'
+    ? globalThis.scheduler.yield() : new Promise(requestAnimationFrame);
+  let voyage:Voyage|undefined;
   try {
-    let ready:Promise<void>|undefined;
-    for (const id of ['reef','moon','keep'] as const) {
-      await new Promise(requestAnimationFrame);
-      if (crew.signal.aborted) { world.dispose(); return; }
+    await next();
+    if(cancelled())return;
+    world.add('reef');
+    await next();
+    if(cancelled())return;
+    // Link in parallel with the remaining builds. Three polls the live
+    // materials, so finish polling before disposing a cancelled voyage.
+    const ready=crew.warm(world.at('reef').model.root,crew.scene);
+    for(const id of ['moon','keep'] as const) {
+      await next();
+      if(cancelled())await ready;
+      if(cancelled())return;
       world.add(id);
-      // All coasts share the same paint, emissive and landscape programs.
-      // Compile in parallel while the other two islands are being built.
-      if(id==='reef')ready=crew.warm(world.at(id).model.root,crew.scene);
     }
     await ready;
-    if (crew.signal.aborted) { world.dispose();return; }
-    return new Voyage(crew,world);
-  } catch (error) {
-    world.dispose();
-    throw error;
+    // Let the controls lay out independently of the first geometry upload.
+    await new Promise(requestAnimationFrame);
+    if(cancelled())return;
+    voyage=new Voyage(crew,world);
+    return voyage;
+  } finally {
+    if(!voyage)world.dispose();
   }
 }
 
@@ -54,6 +68,8 @@ export class Voyage {
   private point=new THREE.Vector3();
   private talking?:Person;
   private watching=false;
+  private cancelPrep?:()=>void;
+  private cellarReady=false;
 
   constructor(private crew:Crew,readonly world:World) {
     this.music=new MusicBox(crew.room,crew.zh);
@@ -76,12 +92,56 @@ export class Voyage {
     this.talking=undefined;
     this.watching=false;
     this.ui.select(site);
-    if(site==='vault'||site==='keep'&&!this.world.underground) {
+    if(site==='vault') {
+      this.stopPrep();
       this.world.at('vault');
-      const cellar=this.world.underground!;
-      if(site==='keep')void this.crew.warm(cellar,cellar);
+      this.cellarReady=true;
+    } else if(site==='chart' && this.crew.room.open && !this.cellarReady && !this.cancelPrep) {
+      this.whenResting(()=>this.prepareCellar(),320);
     }
     this.mark();
+  }
+
+  // The dungeon uses different lighting. Split the geometry, shaders
+  // and first upload across idle periods. A direct visit always wins.
+  private prepareCellar() {
+    this.world.at('vault');
+    const room=this.world.underground!;
+    this.whenResting(()=>{
+      let cancelled=false;
+      this.cancelPrep=()=>{cancelled=true;};
+      void this.crew.warm(room,room).then(()=>{
+        if(cancelled)return;
+        this.whenResting(()=>{
+          this.crew.preview(room);
+          this.cellarReady=true;
+        },140);
+      }).catch(()=>{
+        // The normal render can initialize it on entry.
+        if(!cancelled)this.cancelPrep=undefined;
+      });
+    },60);
+  }
+
+  private stopPrep() {
+    this.cancelPrep?.();
+    this.cancelPrep=undefined;
+  }
+
+  private whenResting(work:()=>void,delay:number) {
+    const run=()=>{
+      this.cancelPrep=undefined;
+      if(!this.crew.room.open || this.crew.signal.aborted || document.hidden || this.cellar)return;
+      if(this.crew.moving())this.whenResting(work,150);
+      else work();
+    };
+    const timer=window.setTimeout(()=>{
+      if('requestIdleCallback' in window){
+        const idle=window.requestIdleCallback(run);
+        this.cancelPrep=()=>window.cancelIdleCallback(idle);
+      } else run();
+    },delay);
+    this.cancelPrep=()=>window.clearTimeout(timer);
   }
 
   visit(site:Site) {
@@ -93,7 +153,11 @@ export class Voyage {
 
   reset() {
     this.select('chart');
-    if(!this.crew.room.open){this.world.hide();this.music.hush();}
+    if(!this.crew.room.open){
+      this.stopPrep();
+      this.world.hide();
+      this.music.hush();
+    }
   }
 
   private actorPoint(id:Person,v:THREE.Vector3) {
@@ -273,10 +337,9 @@ export class Voyage {
     return false;
   }
 
-  update(camera:THREE.OrthographicCamera,t:number,night:number) {
+  update(camera:THREE.OrthographicCamera,t:number,night:number,width:number,height:number) {
     this.world.draw(camera,t,night,!!this.cellar);
     if(!this.spots.length || this.talking)return;
-    const width=this.crew.room.clientWidth, height=this.crew.room.clientHeight;
     for(const spot of this.spots){
       const el=spot.marker;
       if(!el)continue;
@@ -292,6 +355,7 @@ export class Voyage {
   }
 
   dispose() {
+    this.stopPrep();
     this.music.dispose();
     this.ui.dispose();
     this.world.dispose();

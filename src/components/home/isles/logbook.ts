@@ -86,9 +86,10 @@ export class Logbook {
     if(b===this.opener){ this.open();return; }
     if(this.journal.contains(b))this.journal.close();
     if(b.dataset.port){
-      const fromTool=this.controls.contains(b);
+      // Restore focus before visit() replaces the active control. Doing it
+      // afterwards forces a synchronous layout of the new island's UI.
+      if(this.controls.contains(b))this.room.querySelector('canvas')?.focus({preventScroll:true});
       this.act.visit(b.dataset.port as Site);
-      if(fromTool)this.room.querySelector('canvas')?.focus({preventScroll:true});
     }
     if(b.dataset.greet)this.act.greet(b.dataset.greet as Person);
     switch(b.dataset.log){

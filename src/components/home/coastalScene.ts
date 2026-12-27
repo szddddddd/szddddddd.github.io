@@ -765,7 +765,7 @@ export function* assembleHabitat(scene: THREE.Scene) {
       fishery.update(elapsed,night);
       if(fishery.ownsActor) {
         rod.visible=false;fishingLine.visible=false;floatGroup.visible=false;catchFish.visible=false;door.rotation.y=0;
-        scene.updateMatrixWorld(true);return;
+        return;
       }
       const cycle = (time-fishingOffset) % 32;
       const reeling = cycle >= 7 && cycle < 10;
@@ -794,7 +794,8 @@ export function* assembleHabitat(scene: THREE.Scene) {
       rod.visible = !unloading;
       fishingLine.visible = cycle < 10 || cycle >= 28;
       floatGroup.visible = fishingLine.visible;
-      scene.updateMatrixWorld(true);
+      // localToWorld updates the rod and its ancestors. The whole village
+      // is updated once the float, line and catch are in place.
       tip.set(0, 0.95, 0);
       rod.localToWorld(tip);
       floatGroup.position.set(16.4, wave(16.4, 7.5, time) + 0.09, 7.5);

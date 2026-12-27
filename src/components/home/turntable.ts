@@ -6,6 +6,9 @@ export function softwareDrawing(gl:WebGL2RenderingContext) {
     gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
 }
 
+// The print and the live canvas share the same on-demand chart chunk.
+export const loadIsles = () => import('./isles/voyage');
+
 const count = 72;
 const step = 2 * Math.PI / count;
 const wrap = (n: number) => ((n % count) + count) % count;
@@ -31,7 +34,8 @@ export function installTurntable(host: HTMLElement, mode: 'preview' | 'fallback'
   const events = new AbortController();
   const options = { signal: events.signal };
   let current = 0, frame = 0, pending = false;
-  let drag: { id: number; x: number; origin: number } | undefined;
+  const canExplore=()=>host.matches('[data-booting],[data-postcard]');
+  let drag: { id: number; x: number; y: number; origin: number } | undefined;
   let onRelease: (() => void) | undefined;
   const urlFor = (view: number) => '/turntable/' + phase() + '/' + Math.floor(wrap(view + 3) / 6) + '.webp';
 
@@ -86,7 +90,7 @@ export function installTurntable(host: HTMLElement, mode: 'preview' | 'fallback'
   set(Math.round(rotation / step));
   control.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
-    drag = { id: event.pointerId, x: event.clientX, origin: current };
+    drag = { id: event.pointerId, x: event.clientX, y:event.clientY, origin: current };
     control.setPointerCapture(event.pointerId);
   }, options);
   control.addEventListener('pointermove', event => {
@@ -96,10 +100,10 @@ export function installTurntable(host: HTMLElement, mode: 'preview' | 'fallback'
   }, options);
   const release = (event: PointerEvent) => {
     if (drag?.id !== event.pointerId) return;
-    const tap=event.type==='pointerup'&&Math.abs(drag.x-event.clientX)<5;
+    const tap=event.type==='pointerup'&&Math.hypot(drag.x-event.clientX,drag.y-event.clientY)<5;
     drag = undefined;
     refresh();
-    if(tap&&host.hasAttribute('data-postcard'))host.querySelector<HTMLButtonElement>('[data-explore]')?.click();
+    if(tap&&canExplore())host.querySelector<HTMLButtonElement>('[data-explore]')?.click();
     onRelease?.();
   };
   control.addEventListener('pointerup', release, options);
@@ -107,7 +111,7 @@ export function installTurntable(host: HTMLElement, mode: 'preview' | 'fallback'
   control.addEventListener('pointercancel', release, options);
   control.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if(event.key==='Enter'&&host.hasAttribute('data-postcard')) {
+    if(event.key==='Enter'&&canExplore()) {
       host.querySelector<HTMLButtonElement>('[data-explore]')?.click();
       event.preventDefault();
       return;

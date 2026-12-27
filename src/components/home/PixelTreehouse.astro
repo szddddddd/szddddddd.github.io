@@ -37,7 +37,7 @@ const buttons = [
           <path d="M2 5 7.3 3 13 5 18 3v12l-5 2-5.7-2L2 17Z M7.3 3v4m0 5v3m5.7 2v-5m0-4V5"/>
           <path d="M4.2 12c2-5 5.1.8 7.35-3.6" stroke-dasharray="1 2.5"/>
           <path d="m12.8 8.1 2.6 2.7m-2.6 0 2.6-2.7" stroke="var(--accent)"/>
-        </svg><span>{explore}</span></button>
+        </svg><span>{explore}</span><span class="opening">{zh?'正在展开海图…':'Opening chart…'}</span></button>
     </div>
   </div>
   <dialog class="island-room" aria-labelledby="island-title">
@@ -95,7 +95,7 @@ const buttons = [
 
 <script>
   import { horizontalDrag } from '../../lib/gestures';
-  import { installTurntable, softwareDrawing } from './turntable';
+  import { installTurntable, loadIsles, softwareDrawing } from './turntable';
   const illustration = document.querySelector<HTMLElement>('voxel-habitat');
   // A cold GPU can block the main thread for several hundred milliseconds.
   // Keep the page interactive and let the print appear before asking for WebGL.
@@ -134,15 +134,20 @@ const buttons = [
         installTurntable(illustration);
         return;
       }
-      // Keep the full collection of turntable views available for the
-      // thumbnail on software WebGL. Only boot Three.js on request.
-      if (softwareDrawing(gl)) {
-        illustration.setAttribute('data-postcard','');
-        const button=illustration.querySelector<HTMLButtonElement>('[data-explore]')!;
-        await new Promise<void>(resolve=>button.addEventListener('click',()=>resolve(),{once:true}));
-        illustration.setAttribute('data-launch','');
-        button.setAttribute('aria-busy','true');
-      }
+      // A tap during the first shader compilation is a real request. Keep
+      // the draggable print until the live view can inherit its angle.
+      const software=softwareDrawing(gl);
+      illustration.setAttribute(software?'data-postcard':'data-booting','');
+      const button=illustration.querySelector<HTMLButtonElement>('[data-explore]')!;
+      const pressed=new Promise<void>(resolve=>button.addEventListener('click',()=>{
+        if (!illustration.hasAttribute('data-ready') && !illustration.hasAttribute('data-turntable')) {
+          illustration.setAttribute('data-launch','');
+          button.setAttribute('aria-busy','true');
+          void loadIsles().catch(()=>{}); // The main loader handles a failed request.
+        }
+        resolve();
+      },{once:true}));
+      if (software) await pressed;
       const { VoxelHabitat } = await import('./voxelHabitat');
       if (!customElements.get('voxel-habitat')) customElements.define('voxel-habitat', VoxelHabitat);
     };
@@ -150,7 +155,9 @@ const buttons = [
       if (!entry.isIntersecting) return;
       inView.disconnect();
       void load().catch(() => {
+        illustration.removeAttribute('data-booting');
         illustration.removeAttribute('data-postcard');
+        illustration.querySelector('[data-explore]')?.removeAttribute('aria-busy');
         illustration.removeAttribute('data-launch');
         installTurntable(illustration);
       });
@@ -171,7 +178,8 @@ const buttons = [
   canvas:active { cursor: grabbing; }
   canvas:focus-visible { border-radius: 10%; outline-offset: -2px; }
   voxel-habitat[data-ready]:not([data-postcard]) canvas { visibility: visible; }
-  voxel-habitat[data-postcard] .island-caption [data-motion-toggle] { display:none; }
+  voxel-habitat:is([data-booting],[data-postcard]) .island-caption [data-motion-toggle],
+  [data-explore]:not([aria-busy]) .opening, [data-explore][aria-busy] span:not(.opening) { display:none; }
   voxel-habitat[data-launch] [data-explore] { cursor:progress; opacity:.7; }
   .turntable {
     position: absolute; inset: 0; touch-action: pan-y pinch-zoom; cursor: grab;
@@ -186,7 +194,7 @@ const buttons = [
     font-weight: 480; font-size: .825rem; letter-spacing: -.01em; visibility: hidden;
     pointer-events: none;
   }
-  voxel-habitat:is([data-ready],[data-postcard]) .island-caption { visibility: visible; }
+  voxel-habitat:is([data-ready],[data-booting],[data-postcard]) .island-caption { visibility: visible; }
   voxel-habitat[data-turntable] .island-caption { visibility: visible; inset-inline: 0; justify-content: center; }
   voxel-habitat[data-turntable] .island-caption button { display:none; }
   voxel-habitat[data-turntable] .drag-note { opacity: 1; transform: none; }
@@ -212,33 +220,36 @@ const buttons = [
   .island-room [data-motion-toggle][data-still] :global(.icon-pause) { display:none; }
   .island-room {
     margin: auto; padding: 0; width: min(96vw, 100rem); height: 93svh;
-    max-width: none; max-height: none; border-radius: .9rem; overflow: hidden;
+    max-width: none; max-height: none; border-radius: .9rem; overflow: hidden; contain: strict;
     border: 0; background: #85c8c7; color: #143734;
     --wash-edge: 195 237 226;
   }
   .island-room[data-night] { color: #faf6e6; --wash-edge: 16 35 47; }
-  .island-room::backdrop { background: rgba(10, 24, 24, .78); backdrop-filter: blur(7px); }
+  .island-room::backdrop {
+    background: #344342;
+    background: color-mix(in srgb, #0a1818 78%, var(--paper));
+  }
   :global(body:has(.island-room[open])) { overflow: hidden; }
-  .island-room[open] { animation: unfolding .38s var(--ease) backwards; }
+  .island-room[open] { animation: unfolding .28s var(--ease) backwards; }
   .island-room[open]::backdrop { animation: dim .26s ease-out backwards; }
   .island-room[open][data-folding]::backdrop { animation: undim .19s ease-in-out forwards; }
   @keyframes dim { from { opacity: 0; } }
   @keyframes undim { to { opacity: 0; } }
-  @keyframes unfolding {
-    from { opacity: 0; clip-path: inset(3.5% 5% round 1rem); }
-    to   { opacity: 1; clip-path: inset(0 0 round .9rem); }
-  }
+  @keyframes unfolding { from { opacity: 0; } }
   .room-view { position: absolute; inset: 0; }
-  .room-view::after {
-    content: ''; pointer-events: none; position: absolute; inset: 0;
-    background: radial-gradient(ellipse 24rem 11rem at left top,rgb(var(--wash-edge)/.86),transparent),
-      radial-gradient(ellipse 31rem 7rem at left bottom,rgb(var(--wash-edge)/.86),transparent);
-  }
   .room-view canvas { touch-action: none; }
-  .room-view canvas:focus-visible { outline-offset: -5px; border-radius: 1rem; }
+  /* A focus ring over the water avoids re-clipping the WebGL surface. */
+  .room-view canvas:focus-visible { outline-offset: -6px; border-radius: 0; }
+  @supports selector(:has(*)) {
+    .room-view canvas:focus-visible { outline: none; }
+    .room-view:has(canvas:focus-visible)::after {
+      content: ''; position: absolute; inset: 4px; border: 2px solid var(--sea);
+      border-radius: .64rem; pointer-events: none;
+    }
+  }
   .room-top, .room-bottom {
     position: absolute; inset: 1.45rem 1.6rem auto; display: flex; align-items: flex-start;
-    justify-content: space-between; gap: .7rem; pointer-events: none;
+    justify-content: space-between; gap: .7rem; pointer-events: none; z-index: 1;
   }
   .room-top > *, .room-tools { pointer-events: auto; }
   .room-top h2 { font: 560 1.63rem/1 var(--serif); letter-spacing: -.032em; padding-top: .3rem; color: inherit; }
@@ -261,9 +272,12 @@ const buttons = [
   .room-tools, .zoom-tools, .fishery-actions, .fishery-actions button { display: flex; align-items: center; }
   .room-tools, .voyage-note {
     color: var(--ink); border-radius: .58rem; background-color: var(--paper);
-    box-shadow: 0 .22rem .73rem #14333116, 0 .04rem .13rem #14333123;
   }
-  .room-tools { gap: .42rem; margin-left: auto; padding: .28rem .45rem; }
+  .room-tools::before {
+    content: ''; position: absolute; inset: 2px 0 -2px; z-index: -1;
+    background: var(--under,#14333123); border-radius: inherit; pointer-events: none;
+  }
+  .room-tools { position: relative; gap: .42rem; margin-left: auto; padding: .28rem .45rem; }
   .room-tools .icon-button { border-radius: .36rem; }
   .room-tools .icon-button:disabled { opacity: .4; }
   .zoom-tools { padding-right: .44rem; border-right: 1px solid var(--line); }

@@ -6,7 +6,7 @@
   --faint: #73614e;
   --seal: #9e3118;
   --edge: #5336182a;
-  --under: 0 2px 0 #3b261528, 0 4px 14px #1129271f;
+  --under: #3b261538;
   --paper: var(--page);
   --ink: var(--type);
   --accent: var(--seal);
@@ -19,7 +19,7 @@
   --faint: #d7c6aa;
   --seal: #ffb76e;
   --edge: #ffdba22a;
-  --under: 0 2px 0 #0005, 0 3px 16px #1a0d2233;
+  --under: #0006;
 }
 .island-room[data-site] [hidden],
 .island-room[data-site] .room-help,
@@ -27,14 +27,20 @@
 .island-room[data-site]:not([data-site=home],[data-site=chart]) :is(.fishery-actions,.voyage-note),
 .island-room .isle-actions:empty { display:none }
 .island-room[data-site] :is(.room-tools,.sea-chart,.log-opener,.isle-voice,.voyage-note,.chart-tip) {
-  color:var(--type); background:var(--page); box-shadow:var(--under); border-radius:.52rem;
+  color:var(--type); background:var(--page); border-radius:.52rem;
 }
 .island-room .room-top [data-close] { order:2; }
 .island-room .log-opener {
   pointer-events:auto; display:flex; gap:.54rem; align-items:center; align-self:flex-start;
   font-size:.92rem; font-weight:590; margin-left:auto; min-height:2.62rem; padding:0 .9rem;
 }
-.island-room .log-opener[data-lit] { box-shadow:var(--under),0 0 0 2px #f6ba4d; }
+.island-room .log-opener[data-lit]:not(:focus-visible) { outline:2px solid #f6ba4d; }
+.island-room :is(.isle-voice,.chart-tip,.voyage-note) { box-shadow:0 2px 0 var(--under); }
+.island-room :is(.sea-chart,.log-opener) { position:relative; }
+.island-room :is(.sea-chart,.log-opener)::before {
+  content:""; position:absolute; inset:2px 0 -2px; border-radius:inherit;
+  z-index:-1; background:var(--under); pointer-events:none;
+}
 .island-room .ink-stamp { flex-shrink:0; vertical-align:middle; overflow:visible; transition: transform .28s var(--ease); }
 .island-room .sea-chart {
   display:flex; align-items:stretch; gap:.2rem; padding:.28rem; pointer-events:auto;
@@ -65,7 +71,7 @@
 .island-room .chart-marks { z-index:0; }
 .island-room .chart-marks span {
   display:block; position:absolute; top:0; left:0; translate:-50% -100%;
-  opacity:.96; filter:drop-shadow(0 2px 1px #15223950); line-height:1;
+  line-height:1;
 }
 .island-room .chart-marks svg { width:1.32rem; height:auto; }
 .island-room .chart-marks .spark svg { width:1.09rem; }
@@ -160,7 +166,6 @@ html[data-motion=enabled] .island-room .chart-marks svg { animation:sea-sway 2.9
   .island-room[data-site] .chart-label h2 { padding:0; font-size:1.2rem; }
   .island-room[data-site] .chart-label h2:lang(zh) { font-size:1.04rem; }
   .island-room[data-site] .compass { width:2.62rem; height:2.62rem; }
-  .island-room[data-site] .room-view { --chart-wash:21rem 4.4rem at 9.5rem 1.1rem; }
   .island-room[data-site] .room-bottom { flex-direction:row; inset:auto .68rem .64rem; align-items:flex-end; }
   .island-room[data-site] .room-tools { margin-right:0; }
   .island-room[data-site] .voyage-note { position:absolute; bottom:3.6rem; right:0; }
@@ -181,9 +186,6 @@ html[data-motion=enabled] .island-room .chart-marks svg { animation:sea-sway 2.9
   .island-room .isle-voice .ink-stamp { width:1.98rem; }
   .island-room .isle-voice b { font-size:1.11rem; }
   .island-room .isle-voice div button { padding-top:.25rem; }
-}
-.island-room[data-site] .room-view::after {
-  background:radial-gradient(ellipse var(--chart-wash,17rem 6.9rem at 6.4rem 1.8rem),rgb(var(--wash-edge)/.91) 10%,rgb(var(--wash-edge)/.76) 48%,transparent 98%);
 }
 .island-room[data-site=vault] { --wash-edge:15 17 36; }
 

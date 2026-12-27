@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Island rendering · 2026-12-27
+
+- Honour taps while the island is still starting up. Keep the draggable print available during initialization and ignore a late chart load after dismissal.
+- Share more draw calls across the pier, fire and crystal effects. Compute flat terrain normals as the faces are built and reuse the scene transforms.
+- Start linking offshore materials during the first opening on capable devices. Prepare the vault in idle periods between camera moves.
+- Add cold-visit timings and browser checks for early entry, cancellation and reopening.
+
 ### Lantern Isles · 2026-12-27
 
 - Grew the original harbour into a navigable archipelago with a coral cove, a fortified island, a cutaway dungeon, a snowy observatory and an offshore migration.
